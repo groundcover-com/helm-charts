@@ -67,7 +67,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.379
+  tag: 1.13.380
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
