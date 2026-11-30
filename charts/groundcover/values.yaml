@@ -122,6 +122,7 @@ global:
     enabled: false
   aiO11yService:
     enabled: true
+    workerEnabled: false
   # Turns monitors v2 on for this backend: v1 monitor writes also write v2, and a v2 failure fails the v1 write.
   # Don't turn it off and on again: v1 changes made while off never reach v2.
   monitorsService:
@@ -1570,7 +1571,7 @@ bucketStreamer:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: bucket-streamer
-    tag: "0.0.7"
+    tag: "0.0.10"
     pullPolicy: IfNotPresent
   serviceAccount:
     # A dedicated ServiceAccount is created by default. To run under an existing
@@ -1862,7 +1863,7 @@ queueBucketStreamer:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: bucket-streamer
-    tag: "0.0.7"
+    tag: "0.0.10"
     pullPolicy: IfNotPresent
   serviceAccount:
     create: true
@@ -2884,10 +2885,7 @@ autonomousInfrastructure:
     sealDelaySeconds: 90
     arraysLookbackDays: 14
     discoveryLookbackMinutes: 60
-    # Raise while the per-step ClickHouse latency and pod RSS stay flat. Peak
-    # memory scales with it: each in-flight cluster holds its arrays, its
-    # recommendations and one batch of facts. The limit below is sized for 1.
-    clusterConcurrency: 1
+    clusterConcurrency: 4
   logLevel: INFO
   env:
     - name: POLARS_MAX_THREADS
@@ -2951,9 +2949,7 @@ workloadRecommendations:
   ttlSecondsAfterFinished: 3600
   config:
     discoveryLookbackMinutes: 60
-    # Raise while the per-step ClickHouse latency and pod RSS stay flat; each
-    # in-flight cluster holds its own frames.
-    clusterConcurrency: 1
+    clusterConcurrency: 4
     lowPoolDays: 7
     highPoolDays: 1
     # A sample count, not a duration.
@@ -5076,6 +5072,37 @@ vector:
           }
 
     sinks:
+      aiResults:
+        clickhouse_ai_goals: &vectorAIResultsSink
+          type: clickhouse
+          inputs: [ai_results_routing.ai_goals]
+          endpoint: '{{ include "clickhouse.shard0HttpEndpoint" . }}'
+          database: groundcover
+          table: ai_goals_v1_dist
+          skip_unknown_fields: true
+          date_time_best_effort: true
+          request:
+            retry_attempts: 5
+          auth:
+            user: '{{ include "clickhouse.username" . }}'
+            password: $CLICKHOUSE_PASSWORD
+            strategy: basic
+          format: json_each_row
+          encoding:
+            timestamp_format: rfc3339
+          buffer:
+            type: memory
+            max_size: 268435488
+            when_full: block
+          batch:
+            max_events: 1000
+            timeout_secs: 0.1
+          healthcheck:
+            enabled: false
+        clickhouse_ai_goal_assignments:
+          <<: *vectorAIResultsSink
+          inputs: [ai_results_routing.ai_goal_assignments]
+          table: ai_goal_assignments_v1_dist
       overrideSinks:
       extraSinks:
       metrics:

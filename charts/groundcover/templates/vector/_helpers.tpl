@@ -345,6 +345,28 @@ true
 {{- end -}}
 {{- end -}}
 
+{{- define "vector.json.tables.write.ai_goals.path" -}}
+{{- printf "/ingest/v2/json/table/internal/ai_goals" -}}
+{{- end -}}
+
+{{- define "vector.json.tables.write.ai_goal_assignments.path" -}}
+{{- printf "/ingest/v2/json/table/internal/ai_goal_assignments" -}}
+{{- end -}}
+
+{{- define "vector.internalIngress.ai_goals.url" -}}
+{{- printf "%s%s" (include "vector.internalIngress.url.base" .) (include "vector.json.tables.write.ai_goals.path" .) -}}
+{{- end -}}
+
+{{- define "vector.internalIngress.ai_goal_assignments.url" -}}
+{{- printf "%s%s" (include "vector.internalIngress.url.base" .) (include "vector.json.tables.write.ai_goal_assignments.path" .) -}}
+{{- end -}}
+
+{{- define "vector.aiResults.enabled" -}}
+{{- if and .Values.global.backend.enabled .Values.global.aiO11yService.enabled .Values.global.aiO11yService.workerEnabled -}}
+true
+{{- end -}}
+{{- end -}}
+
 {{- define "vector.health.http.url" -}}
 {{- if .Values.global.vector.health.overrideHttpURL -}}
     {{- print .Values.global.vector.health.overrideHttpURL -}}
@@ -617,7 +639,47 @@ custom:
 {{- join "\n" $lines -}}
 {{- end -}}
 
+{{- define "vector.config.transforms.aiResults" -}}
+{{- if include "vector.aiResults.enabled" . }}
+{{- $transforms := .Values.vector.customComponents.transforms }}
+{{- $custom := or $transforms.overrideTransforms $transforms.extraTransforms (dict) }}
+{{- if not (hasKey $custom "json_table_write") }}
+  json_table_write:
+    type: remap
+    inputs: [http_table_write]
+    source: |-
+      if is_object(%http_server.headers) { . = merge!(%http_server.headers, .) }
+      if is_object(%http_server.query_parameters) { . = merge!(., %http_server.query_parameters) }
+      if !exists(.timestamp) { .timestamp = %vector.ingest_timestamp }
+      if !exists(.source_type) { .source_type = %vector.source_type }
+      .path = %http_server.path
+{{- end }}
+{{- if not (hasKey $custom "ai_results_routing") }}
+  ai_results_routing:
+    type: route
+    inputs: [json_table_write]
+    reroute_unmatched: false
+    route:
+      ai_goals: '%http_server.path == {{ include "vector.json.tables.write.ai_goals.path" . | quote }}'
+      ai_goal_assignments: '%http_server.path == {{ include "vector.json.tables.write.ai_goal_assignments.path" . | quote }}'
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{- define "vector.config.sinks.aiResults" -}}
+{{- if include "vector.aiResults.enabled" . -}}
+{{- $sinks := .Values.vector.customComponents.sinks -}}
+{{- $custom := or $sinks.overrideSinks $sinks.extraSinks (dict) -}}
+{{- range $name, $config := $sinks.aiResults -}}
+{{- if not (hasKey $custom $name) -}}
+{{- tpl (toYaml (dict $name $config)) $ | nindent 2 }}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "vector.config.customConfig" -}}
+{{- $components := .Values.vector.customComponents -}}
 {{- /* All gated on vector.parquetSchemas.enabled (the if below): parquet sink encoding + traces stringify step + drop api.playground/graphql (rejected by vector >=0.55). */ -}}
 {{- if (dig "parquetSchemas" "enabled" false .Values.vector) -}}
 {{- if hasKey .Values.vector.customComponents.sinks "s3" -}}
@@ -639,23 +701,45 @@ custom:
 {{- tpl (toYaml .Values.vector.customGlobalConfig) $ }}
 {{ end }}
 
+{{- $sources := $components.sources }}
+{{- if include "vector.aiResults.enabled" . }}
+{{- $sources = deepCopy $sources }}
+{{- $custom := or $sources.overrideSources $sources.extraSources (dict) }}
+{{- if hasKey $custom "http_table_write" }}
+{{- fail "http_table_write is reserved when AI result routing is enabled; configure json_table_write instead" }}
+{{- end }}
+{{- $listener := default $sources.json.json_table_write $custom.json_table_write }}
+{{- $path := tpl (default "" $listener.path) . }}
+{{- if eq $path (include "vector.cluster.json.tables.write.path" .) "/ingest/v2/json/table" }}
+{{- $_ := set $listener "path" "/ingest/v2/json/table" }}
+{{- $_ := set $listener "strict_path" false }}
+{{- end }}
+{{- $_ := set $listener "log_namespace" true }}
+{{- $target := or $sources.overrideSources $sources.json }}
+{{- range $layer := list $sources.json $sources.extraSources $sources.overrideSources }}
+{{- if $layer }}{{- $_ := unset $layer "json_table_write" }}{{- end }}
+{{- end }}
+{{- $_ := set $target "http_table_write" $listener }}
+{{- end }}
+
 sources:
 {{- include "vector.config.sources.telemetry" . | nindent 2 }}
-{{ if .Values.vector.customComponents.sources.overrideSources }}
-{{- tpl (toYaml .Values.vector.customComponents.sources.overrideSources) $ | nindent 2 -}}
+{{ if $sources.overrideSources }}
+{{- tpl (toYaml $sources.overrideSources) $ | nindent 2 -}}
 {{ else }}
-{{ if .Values.vector.customComponents.sources.extraSources }}
-{{- tpl (toYaml .Values.vector.customComponents.sources.extraSources) $ | nindent 2 }}
+{{ if $sources.extraSources }}
+{{- tpl (toYaml $sources.extraSources) $ | nindent 2 }}
 {{ end }}
-{{- tpl (toYaml .Values.vector.customComponents.sources.otel) $ | nindent 2 }}
-{{- tpl (toYaml .Values.vector.customComponents.sources.json) $ | nindent 2 }}
-{{- tpl (toYaml .Values.vector.customComponents.sources.metrics) $ | nindent 2 }}
-{{- tpl (toYaml .Values.vector.customComponents.sources.empty) $ | nindent 2 }}
+{{- tpl (toYaml $sources.otel) $ | nindent 2 }}
+{{- tpl (toYaml $sources.json) $ | nindent 2 }}
+{{- tpl (toYaml $sources.metrics) $ | nindent 2 }}
+{{- tpl (toYaml $sources.empty) $ | nindent 2 }}
 {{ end }}
 
 transforms:
 {{- include "vector.config.transforms.telemetry" . | nindent 2 }}
 {{- include "vector.config.transforms.ingestionMetrics" . | nindent 2 }}
+{{- include "vector.config.transforms.aiResults" . }}
 {{ if .Values.vector.customComponents.transforms.overrideTransforms }}
 {{- tpl (toYaml .Values.vector.customComponents.transforms.overrideTransforms) $ | nindent 2 -}}
 {{ else }}
@@ -670,6 +754,7 @@ transforms:
 {{ end }}
 
 sinks:
+{{- include "vector.config.sinks.aiResults" . }}
 {{ if .Values.vector.customComponents.sinks.overrideSinks }}
 {{- tpl (toYaml .Values.vector.customComponents.sinks.overrideSinks) $ | nindent 2 -}}
 {{ else }}

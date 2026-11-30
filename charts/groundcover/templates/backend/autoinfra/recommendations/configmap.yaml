@@ -19,6 +19,8 @@ data:
   CLUSTER_CONCURRENCY: {{ .Values.workloadRecommendations.config.clusterConcurrency | quote }}
   LOW_POOL_DAYS: {{ .Values.workloadRecommendations.config.lowPoolDays | quote }}
   HIGH_POOL_DAYS: {{ .Values.workloadRecommendations.config.highPoolDays | quote }}
+  # The algo worker's value, not one of our own: a rung must be read from the ladder its pick indexed.
+  ARRAYS_LOOKBACK_DAYS: {{ .Values.autonomousInfrastructure.config.arraysLookbackDays | quote }}
   MIN_DATA_POINTS: {{ .Values.workloadRecommendations.config.minDataPoints | quote }}
   CPU_BUFFER_PERCENT: {{ .Values.workloadRecommendations.config.cpuBufferPercent | quote }}
   MEMORY_BUFFER_PERCENT: {{ .Values.workloadRecommendations.config.memoryBufferPercent | quote }}
