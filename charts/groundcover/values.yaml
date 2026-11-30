@@ -346,7 +346,7 @@ global:
     retention: 24h # {amount}[h(ours), d(ays), w(eeks), y(ears)]
     cold_move_duration: 7d
 
-  objectives:
+  goals:
     retention: 7d
     cold_move_duration: 7d
 

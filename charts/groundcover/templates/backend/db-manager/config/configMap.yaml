@@ -1,4 +1,7 @@
 {{ if .Values.global.backend.enabled }}
+{{- if hasKey .Values.global "objectives" }}
+{{- fail "move global.objectives retention settings to global.goals before upgrading" }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -41,10 +44,10 @@ data:
     DropPartitionTimeout: 5m
     httpPort: 8888
     tableDataRetention:
-      Objectives:
-        retention: {{ .Values.global.objectives.retention }}
+      Goals:
+        retention: {{ .Values.global.goals.retention }}
         cold_volume: {{ .Values.clickhouse.coldVolume }}
-        cold_move_duration: {{ .Values.global.objectives.cold_move_duration }}
+        cold_move_duration: {{ .Values.global.goals.cold_move_duration }}
       Aws_Cost_Reports:
         retention: {{ .Values.awsCostReports.retention }}
       Traces:
