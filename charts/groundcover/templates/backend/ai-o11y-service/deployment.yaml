@@ -4,9 +4,15 @@ kind: Deployment
 metadata:
   annotations:
     groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+    {{- with .Values.aiO11yService.additionalAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   labels:
     {{- include "groundcover.labels" . | nindent 4 }}
     app: ai-o11y-service
+    {{- with .Values.aiO11yService.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   name: {{ include "ai-o11y-service.fullname" . }}
   namespace: {{ .Release.Namespace }}
 spec:
@@ -26,6 +32,9 @@ spec:
         prometheus.io/port: "9102"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/ai-o11y-service/configmap.yaml") . | sha256sum }}
+        {{- with .Values.aiO11yService.additionalAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
         {{- with .Values.aiO11yService.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -33,6 +42,9 @@ spec:
         app: ai-o11y-service
         app.kubernetes.io/name: ai-o11y-service
         {{- include "groundcover.labels" . | nindent 8 }}
+        {{- with .Values.aiO11yService.additionalLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
         {{- with .Values.aiO11yService.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -78,6 +90,13 @@ spec:
             secretKeyRef:
               name: {{ include "postgresql.secretName" . }}
               key: {{ include "postgresql.adminPasswordKey" . }}
+        {{- if .Values.global.aiO11yService.workerEnabled }}
+        - name: GC_CLICKHOUSE_PASS
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "clickhouse.secretName" . }}
+              key: {{ include "clickhouse.secretKey" . }}
+        {{- end }}
         {{- with .Values.aiO11yService.env }}
         {{- tpl (toYaml .) $ | nindent 8 }}
         {{- end }}
@@ -107,6 +126,7 @@ spec:
           failureThreshold: 20
         resources:
           {{- toYaml .Values.aiO11yService.resources | nindent 10 }}
+{{- include "groundcover.containerResizePolicy" (dict "value" .Values.aiO11yService.resizePolicy "path" "aiO11yService.resizePolicy" "kubeVersion" .Capabilities.KubeVersion.GitVersion "indent" 8) }}
         volumeMounts:
         - mountPath: /etc/ai-o11y-service
           name: config

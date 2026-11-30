@@ -1,0 +1,39 @@
+{{- if and (eq (include "vector.aiResults.enabled" .) "true") (hasKey .Subcharts "incloud-ingress") (not .Values.aiO11yService.internalGatewayURL) }}
+{{- $kong := index .Subcharts "incloud-ingress" }}
+{{- $internalIngress := $kong.Values.internalIngress }}
+{{- $name := printf "%s-internal-vector-ai-results" (include "incloud-ingress.fullname" $kong) | trunc 63 | trimSuffix "-" }}
+{{- $paths := list (include "vector.json.tables.write.ai_goals.path" .) (include "vector.json.tables.write.ai_goal_assignments.path" .) }}
+{{- range $route := $internalIngress.routes }}
+{{- if eq $route.name "vector-ai-results" }}
+{{- $name = printf "%s-internal-ai-results" (include "vector.fullname" $) }}
+{{- end }}
+{{- range $route.paths }}
+{{- $paths = without $paths .path }}
+{{- end }}
+{{- end }}
+{{- if $paths }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "incloud-ingress.internalIngress.commonLabels" $kong | nindent 4 }}
+    app.kubernetes.io/name: kong-internal
+  annotations:
+    konghq.com/methods: POST
+spec:
+  ingressClassName: {{ $internalIngress.ingressClassName }}
+  rules:
+    - http:
+        paths:
+          {{- range $paths }}
+          - path: {{ . }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "vector.fullname" $ }}
+                port:
+                  number: {{ include "vector.cluster.json.table.write.port" $ }}
+          {{- end }}
+{{- end }}
+{{- end }}

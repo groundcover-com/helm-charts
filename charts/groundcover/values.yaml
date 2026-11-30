@@ -2824,6 +2824,21 @@ autoInfraConfig:
     batchSize: 50
 
 aiO11yService:
+  additionalLabels:
+  additionalAnnotations:
+  resizePolicy: []
+  startupRetryInterval: 15s
+  conversationWorkers: 2
+  leaseDuration: 30s
+  internalGatewayURL: ""
+  agentService: {}
+  evals:
+    planningPage: 100
+    modelBatch: 10
+    concurrentRequests: 2
+    providerCalls: 20
+  semanticIntelligence:
+    settingsCacheTTL: 30s
   image:
     repository: "{{ .Values.global.origin.registry }}/ai-o11y-service"
     tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
@@ -2856,6 +2871,8 @@ aiO11yService:
   healthProbePort: 8081
   postgres:
     name: ai_o11y
+    maxConns: 0
+    maxConnIdleTime: 0s
   tracing:
     writeTimeout: 5s
     flushInterval: 5s

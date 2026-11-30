@@ -18,10 +18,46 @@ data:
       headers:
         apikey: "OVERRIDDEN"
     {{- end }}
+    workerEnabled: {{ .Values.global.aiO11yService.workerEnabled }}
+    {{- if .Values.global.aiO11yService.workerEnabled }}
+    {{- $gateway := trimSuffix "/" .Values.aiO11yService.internalGatewayURL }}
+    {{- if and (not $gateway) (not (hasKey .Subcharts "incloud-ingress")) }}
+    {{- fail "the AI observability worker requires incloud-ingress.enabled or aiO11yService.internalGatewayURL for goal publication" }}
+    {{- end }}
+    startupRetryInterval: {{ .Values.aiO11yService.startupRetryInterval }}
+    clickhouse:
+      database: {{ include "clickhouse.database" . }}
+      user: {{ include "clickhouse.readerUsername" . }}
+      pass: ""
+      nativePort: {{ include "clickhouse.nativePort" . }}
+      mainShardHost: {{ include "clickhouse.shard0Name" . }}
+      extraShardHosts:
+        {{- include "clickhouse.extraShardsList" . | nindent 6 }}
+    leaseDuration: {{ .Values.aiO11yService.leaseDuration }}
+    conversationWorkers: {{ .Values.aiO11yService.conversationWorkers }}
+    vector:
+      {{- if $gateway }}
+      goalsURL: {{ printf "%s%s" $gateway (include "vector.json.tables.write.ai_goals.path" .) | quote }}
+      assignmentsURL: {{ printf "%s%s" $gateway (include "vector.json.tables.write.ai_goal_assignments.path" .) | quote }}
+      {{- else }}
+      goalsURL: {{ include "vector.internalIngress.ai_goals.url" . | quote }}
+      assignmentsURL: {{ include "vector.internalIngress.ai_goal_assignments.url" . | quote }}
+      {{- end }}
+    {{- with .Values.aiO11yService.agentService }}
+    agentService: {{ toYaml . | nindent 6 }}
+    {{- end }}
+    commHub:
+      url: {{ printf "http://%s:8080" (include "comm-hub.fullname" .) | quote }}
+    evals: {{ toYaml .Values.aiO11yService.evals | nindent 6 }}
+    semanticIntelligence:
+      settingsCacheTTL: {{ .Values.aiO11yService.semanticIntelligence.settingsCacheTTL }}
+    {{- end }}
     postgres:
       host: {{ tpl .Values.dbManager.db.host . }}
       port: {{ tpl .Values.dbManager.db.port . }}
       name: {{ .Values.aiO11yService.postgres.name | quote }}
+      maxConns: {{ .Values.aiO11yService.postgres.maxConns | default 0 }}
+      maxConnIdleTime: {{ .Values.aiO11yService.postgres.maxConnIdleTime | default "0s" | quote }}
       admindbname: {{ .Values.dbManager.db.admindbname | quote }}
       user: {{ tpl .Values.dbManager.db.user . }}
       pass: ""
@@ -31,8 +67,14 @@ data:
 metadata:
   labels:
     {{- include "groundcover.labels" . | nindent 4 }}
+    {{- with .Values.aiO11yService.additionalLabels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   annotations:
     groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+    {{- with .Values.aiO11yService.additionalAnnotations }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
   name: ai-o11y-service-config
   namespace: {{ .Release.Namespace }}
 {{- end }}
