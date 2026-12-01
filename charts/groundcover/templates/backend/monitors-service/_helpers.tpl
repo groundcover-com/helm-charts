@@ -55,6 +55,43 @@ priorityClassName: {{ .Values.monitorsService.priorityClassName }}
 {{- end }}
 {{- end -}}
 
+{{/* Init container shared by the deployment and the reconcile CronJob. */}}
+{{- define "monitors-service.waitForSchemaInitContainer" -}}
+{{- /* The highest monitorsstore migration; k8s/groundcover/monitors_service_test.go checks. */ -}}
+{{- $monitorsSchemaVersion := 2 -}}
+# db-manager migrates the monitors store in the same release but may finish
+# later, and a customer can skip releases. Hold this pod until the store is at
+# the version this code writes (during a rollout the old pods keep serving).
+- name: wait-for-monitors-schema
+  image: {{ include "postgresql.initContainers.image" . }}
+  env:
+  - name: PGPASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: {{ include "postgresql.secretName" . }}
+        key: {{ include "postgresql.adminPasswordKey" . }}
+  - name: PGHOST
+    value: '{{ tpl .Values.dbManager.db.host . }}'
+  - name: PGPORT
+    value: '{{ tpl .Values.dbManager.db.port . }}'
+  - name: PGUSER
+    value: '{{ tpl .Values.dbManager.db.user . }}'
+  - name: PGDATABASE
+    value: '{{ .Values.global.monitorsStore.dbName }}'
+  - name: PGSSLMODE
+    value: '{{ .Values.dbManager.db.sslmode }}'
+  command:
+  - /bin/sh
+  - -c
+  args:
+  # Errors until db-manager creates the database and schema_migrations: not yet, not a failure.
+  - |
+    until psql -tAc "SELECT version >= {{ $monitorsSchemaVersion }} AND NOT dirty FROM schema_migrations" 2>/dev/null | grep -q t; do
+      echo "waiting for db-manager to migrate the monitors store to version {{ $monitorsSchemaVersion }}"
+      sleep 2
+    done
+{{- end -}}
+
 {{- define "monitors-service.configVolume" -}}
 - configMap:
     name: monitors-service-config

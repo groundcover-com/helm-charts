@@ -56,6 +56,8 @@ spec:
       topologySpreadConstraints:
 {{ toYaml .Values.monitorsService.topologySpreadConstraints | indent 8 }}
 {{- end }}
+      initContainers:
+      {{- include "monitors-service.waitForSchemaInitContainer" . | nindent 6 }}
       containers:
       - {{ include "monitors-service.containerEnv" . | trim | indent 8 | trim }}
         name: monitors-service

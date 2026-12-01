@@ -34,6 +34,8 @@ spec:
         spec:
           restartPolicy: Never
           {{- include "monitors-service.podPlacement" . | trim | nindent 10 }}
+          initContainers:
+          {{- include "monitors-service.waitForSchemaInitContainer" . | nindent 10 }}
           containers:
           - {{ include "monitors-service.containerEnv" . | trim | indent 12 | trim }}
             name: monitors-service-reconcile

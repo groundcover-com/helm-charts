@@ -35,6 +35,7 @@ data:
       interval: {{ .Values.dbManager.db.interval }}
     # The reconcile reaches the router through comm-hub's /router-proxy.
     commHubBaseURL: {{ printf "http://%s:8080" (include "comm-hub.fullname" .) | quote }}
+    notificationSettingsPageSize: {{ .Values.monitorsService.notificationSettingsPageSize }}
 metadata:
   labels:
     {{- include "groundcover.labels" . | nindent 4 }}
