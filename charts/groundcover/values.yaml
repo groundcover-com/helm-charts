@@ -748,7 +748,7 @@ agent:
         # Port 8028 follows RUM (8026) and source maps (8027).
         # Native OTLP profiles share the OTLP ports above instead of using this receiver.
         port: 8028
-        # Maximum decoded sample rows per profile scrape or upload (including OTLP).
+        # Maximum decoded sample rows per profile scrape or pprof upload (not native OTLP).
         # Applied after sample_types selection on scrapes. Zero uses 10000; negative values
         # are invalid. Higher values increase the per-request memory budget.
         maxDecodedSampleRows: 10000
@@ -2278,7 +2278,7 @@ ingestor:
       # Native OTLP profiles share the OTLP ports above instead of using this receiver.
       port: 8028
       maxUploadSize: 33554432
-      # Maximum decoded sample rows per raw pprof, Pyroscope or native OTLP upload.
+      # Maximum decoded sample rows per raw pprof or Pyroscope upload (not native OTLP).
       # Zero uses 10000; negative values are invalid. Other payload/normalization limits still apply.
       maxDecodedSampleRows: 10000
       minSamplePercent: 0.01
