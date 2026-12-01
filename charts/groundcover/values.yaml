@@ -754,6 +754,9 @@ agent:
         maxDecodedSampleRows: 10000
         minSamplePercent: 0.01
         exportBatchSize: 350
+        # Uncompressed bytes per profile export request; keep it under Vector's 100 MiB
+        # decompressed request cap. Zero uses 90 MiB.
+        exportBatchBytes: 94371840
         # Pull pprof from pods on each sensor's own node. Pods opt in per profile type with
         # profiles.groundcover.com/<type>.scrape: "true" and the port net/http/pprof listens
         # on: <type>.port: "6060", or <type>.port_name: "pprof"; optional <type>.path and
@@ -2280,6 +2283,9 @@ ingestor:
       maxDecodedSampleRows: 10000
       minSamplePercent: 0.01
       exportBatchSize: 350
+      # Uncompressed bytes per profile export request; keep it under Vector's 100 MiB
+      # decompressed request cap. Zero uses 90 MiB.
+      exportBatchBytes: 94371840
   exporters:
     remotewrite:
       usePrometheusCompatibleNaming: true
@@ -2446,6 +2452,8 @@ ingestor:
         rum:
           enabled: true
           port: 8026
+          maxEventAge: 168h
+          maxFutureSkew: 5m
         statsd:
           enabled: true
           port: 8125

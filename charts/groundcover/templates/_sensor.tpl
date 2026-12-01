@@ -76,6 +76,7 @@ receivers:
     maxDecodedSampleRows: {{ include "groundcover.nonNegativeInteger" (dict "path" "maxDecodedSampleRows" "value" (dig "receivers" "profiles" "maxDecodedSampleRows" 10000 $sensorValues)) | trimAll "\"" }}
     minSamplePercent: {{ include "groundcover.profileSamplePercent" (dig "receivers" "profiles" "minSamplePercent" 0.01 $sensorValues) }}
     exportBatchSize: {{ include "groundcover.nonNegativeInteger" (dict "path" "exportBatchSize" "value" (dig "receivers" "profiles" "exportBatchSize" 350 $sensorValues)) | trimAll "\"" }}
+    exportBatchBytes: {{ include "groundcover.nonNegativeInteger" (dict "path" "exportBatchBytes" "value" (dig "receivers" "profiles" "exportBatchBytes" 94371840 $sensorValues)) | trimAll "\"" }}
     {{- if $sensorValues.ingestionEnabled }}
     enabled: {{ dig "receivers" "profiles" "enabled" false $sensorValues }}
     port: {{ dig "receivers" "profiles" "port" 8028 $sensorValues }}
@@ -712,6 +713,8 @@ apmIngestor:
       rum:
         enabled: {{ $sensorValues.apmIngestor.otel.direct.rum.enabled }}
         port: {{ $sensorValues.apmIngestor.otel.direct.rum.port }}
+        maxEventAge: {{ $sensorValues.apmIngestor.otel.direct.rum.maxEventAge | default "0s" | quote }}
+        maxFutureSkew: {{ $sensorValues.apmIngestor.otel.direct.rum.maxFutureSkew | default "0s" | quote }}
       statsd:
         enabled: {{ dig "apmIngestor" "otel" "direct" "statsd" "enabled" false $sensorValues }}
         port: {{ dig "apmIngestor" "otel" "direct" "statsd" "port" 8125 $sensorValues }}
