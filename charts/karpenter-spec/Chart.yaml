@@ -1,6 +1,6 @@
 apiVersion: v2
-appVersion: 1.13.402
+appVersion: 1.13.403
 description: A Helm chart for groundcover karpenter CRs.
 name: karpenter-spec
 type: application
-version: 1.13.402
+version: 1.13.403
