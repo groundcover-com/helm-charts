@@ -1,24 +1,27 @@
 {{- $agentService := include "agent-service.values" . | fromYaml }}
 {{- if $agentService.enabled | default false }}
-{{- if $agentService.pdb }}
-{{- if $agentService.pdb.enabled }}
+{{- range $component := include "agent-service.workloads" . | fromYamlArray }}
+{{- $pdb := ternary $agentService.aiO11yInference.pdb $agentService.pdb (eq $component "ai-o11y-inference") }}
+{{- if and $pdb $pdb.enabled }}
+{{- $name := include (printf "%s.fullname" $component) $ }}
+---
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "agent-service.fullname" . }}
+  name: {{ $name }}
   labels:
-    app: {{ include "agent-service.fullname" . }}
-    {{- include "groundcover.labels" . | nindent 4 }}
+    app: {{ $name }}
+    {{- include "groundcover.labels" $ | nindent 4 }}
 spec:
-  {{- if $agentService.pdb.minAvailable }}
-  minAvailable: {{ $agentService.pdb.minAvailable }}
+  {{- if $pdb.minAvailable }}
+  minAvailable: {{ $pdb.minAvailable }}
   {{- end }}
-  {{- if $agentService.pdb.maxUnavailable }}
-  maxUnavailable: {{ $agentService.pdb.maxUnavailable }}
+  {{- if $pdb.maxUnavailable }}
+  maxUnavailable: {{ $pdb.maxUnavailable }}
   {{- end }}
   selector:
     matchLabels:
-      app: {{ include "agent-service.fullname" . }}
+      app: {{ $name }}
 {{- end }}
 {{- end }}
 {{- end }}

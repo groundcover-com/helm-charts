@@ -1,12 +1,15 @@
 {{- $agentService := include "agent-service.values" . | fromYaml }}
 {{- if $agentService.enabled | default false }}
+{{- range $component := include "agent-service.workloads" . | fromYamlArray }}
+{{- $name := include (printf "%s.fullname" $component) $ }}
+---
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "agent-service.fullname" . }}
+  name: {{ $name }}
   labels:
-    app: {{ include "agent-service.fullname" . }}
-    {{- include "groundcover.labels" . | nindent 4 }}
+    app: {{ $name }}
+    {{- include "groundcover.labels" $ | nindent 4 }}
 spec:
   type: ClusterIP
   ports:
@@ -15,5 +18,6 @@ spec:
       protocol: TCP
       name: http
   selector:
-    app: {{ include "agent-service.fullname" . }}
+    app: {{ $name }}
+{{- end }}
 {{- end }}

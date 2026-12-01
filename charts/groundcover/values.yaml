@@ -1455,6 +1455,20 @@ dbManager:
 agentService:
   enabled: false
   replicas: 2
+  aiO11yInference:
+    enabled: false
+    replicas: 2
+    slots: 16
+    pdb:
+      enabled: true
+      maxUnavailable: 1
+    resources:
+      requests:
+        cpu: 500m
+        memory: 4Gi
+      limits:
+        cpu: 2000m
+        memory: 8Gi
   serviceAccountName: ""  # deprecated: use serviceAccount.name instead
   serviceAccount:
     create: true

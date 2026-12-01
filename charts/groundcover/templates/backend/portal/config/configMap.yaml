@@ -1,4 +1,5 @@
 {{ if or .Values.global.backend.enabled (.Values.portal.enabled | default false) }}
+{{- $inferenceEnabled := eq (include "ai-o11y-inference.enabled" .) "true" }}
 apiVersion: v1
 data:
   config.yaml: |-
@@ -19,6 +20,9 @@ data:
     {{- end }}
     {{- if .Values.global.investigationService.enabled }}
     {{- $features = append $features "investigations" }}
+    {{- end }}
+    {{- if $inferenceEnabled }}
+    {{- $features = append $features "ai-o11y-inference" }}
     {{- end }}
     {{- if and .Values.global.backend.enabled .Values.global.aiO11yService.enabled .Values.global.aiO11yService.workerEnabled }}
     {{- $features = append $features "semantic-intelligence" }}
@@ -272,6 +276,11 @@ data:
     AgentService:
       Enabled: {{ .Values.portal.configuration.AgentService.Enabled | default (.Values.agentService.enabled | default false) }}
       Endpoint: {{ .Values.portal.configuration.AgentService.Endpoint | default (printf "http://%s:8080" (include "agent-service.fullname" .)) }}
+    {{- end }}
+    {{- if $inferenceEnabled }}
+    AIO11yInference:
+      Enabled: true
+      Endpoint: http://{{ include "ai-o11y-inference.fullname" . }}:8080
     {{- end }}
     {{- $exportServiceEndpoint := printf "http://%s:3001" (printf "%s-export-service" .Release.Name | trunc 63 | trimSuffix "-") }}
     ExportService:
