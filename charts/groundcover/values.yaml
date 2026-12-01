@@ -6385,6 +6385,8 @@ metrics-ingester:
     tlsCertFile: /etc/ssl/gc-certs/tls.crt
     tls: "{{ .Values.global.metrics.tls.enabled }}"
     usePromCompatibleNaming: "true"
+    # /health fails during the delay so the pod leaves the endpoints before kube-proxy catches up
+    http.shutdownDelay: "10s"
   env:
     - name: API_KEY
       valueFrom:
@@ -6415,12 +6417,6 @@ metrics-ingester:
     scrape_configs: []
   podLabels: 
     app.groundcover.com/pipeline: metrics
-  lifecycleHooks:
-    preStop:
-      exec:
-        command:
-        - /bin/sleep
-        - "10"
 victoria-metrics-agent:
   # Set to false to disable the automatic injection of service environment variables
   # into the telemetry victoria-metrics-agent pods. metrics-ingester and custom-metrics
