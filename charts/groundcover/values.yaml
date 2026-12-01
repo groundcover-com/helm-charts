@@ -306,6 +306,12 @@ global:
     # Requires ClickHouse >= 26.8.
     tracesTextIndex:
       enabled: false
+    logsMainMergeTable:
+      enabled: false
+    tracesMainMergeTable:
+      enabled: false
+    eventsMainMergeTable:
+      enabled: false
     # Enables the standby ClickHouse cluster + HAProxy failover switch.
     ha:
       enabled: false
