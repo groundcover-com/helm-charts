@@ -1,0 +1,28 @@
+{{ if and .Values.global.backend.enabled .Values.global.quotaEnforcer.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: quota-enforcer
+    app.kubernetes.io/name: quota-enforcer
+    {{- include "groundcover.labels" . | nindent 4 }}
+    {{- if .Values.quotaEnforcer.additionalLabels }}
+{{ toYaml .Values.quotaEnforcer.additionalLabels | indent 4 }}
+    {{- end }}
+  annotations:
+    groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+    {{- if .Values.quotaEnforcer.additionalAnnotations }}
+{{ toYaml .Values.quotaEnforcer.additionalAnnotations | indent 4 }}
+    {{- end }}
+  name: {{ include "quota-enforcer.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  ports:
+  - name: http
+    port: {{ .Values.quotaEnforcer.httpPort }}
+    protocol: TCP
+    targetPort: http
+  selector:
+    app: quota-enforcer
+  type: ClusterIP
+{{ end }}

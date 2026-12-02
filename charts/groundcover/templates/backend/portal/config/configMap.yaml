@@ -21,6 +21,9 @@ data:
     {{- if .Values.global.investigationService.enabled }}
     {{- $features = append $features "investigations" }}
     {{- end }}
+    {{- if and .Values.global.backend.enabled .Values.global.quotaEnforcer.enabled }}
+    {{- $features = append $features "quotas" }}
+    {{- end }}
     {{- if $inferenceEnabled }}
     {{- $features = append $features "ai-o11y-inference" }}
     {{- end }}
@@ -266,6 +269,9 @@ data:
     InvestigationService:
       Enabled: {{ .Values.global.investigationService.enabled }}
       Endpoint: http://{{ include "investigation-service.fullname" . }}:8080
+    QuotaEnforcer:
+      Enabled: {{ and .Values.global.backend.enabled .Values.global.quotaEnforcer.enabled }}
+      Endpoint: http://{{ include "quota-enforcer.fullname" . }}:{{ .Values.quotaEnforcer.httpPort }}
     AutoInfraConfig:
       Enabled: {{ and .Values.global.backend.enabled .Values.global.autonomousInfrastructure.enabled }}
       Endpoint: http://{{ include "autoinfra-config.fullname" . }}:{{ .Values.autoInfraConfig.httpPort }}

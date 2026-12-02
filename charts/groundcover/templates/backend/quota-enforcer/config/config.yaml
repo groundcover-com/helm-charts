@@ -3,6 +3,7 @@ apiVersion: v1
 kind: ConfigMap
 data:
   config.yaml: |
+    httpPort: {{ .Values.quotaEnforcer.httpPort }}
     healthProbePort: {{ .Values.quotaEnforcer.healthProbePort }}
     logLevel: {{ .Values.quotaEnforcer.logLevel }}
     clusterId: {{ include "groundcover.clusterId" . | quote }}
@@ -16,6 +17,23 @@ data:
       headers:
         apikey: "OVERRIDDEN"
     {{- end }}
+    postgres:
+      host: {{ tpl .Values.dbManager.db.host . }}
+      port: {{ tpl .Values.dbManager.db.port . }}
+      name: quota_enforcer
+      user: {{ tpl .Values.dbManager.db.user . }}
+      pass: ""
+      sslmode: {{ .Values.dbManager.db.sslmode }}
+      timeout: {{ .Values.dbManager.db.timeout }}
+      interval: {{ .Values.dbManager.db.interval }}
+    clickhouse:
+      host: {{ include "clickhouse.readHost" . | quote }}
+      port: {{ include "clickhouse.nativePort" . }}
+      database: {{ include "clickhouse.database" . | quote }}
+      user: {{ include "clickhouse.username" . | quote }}
+      password: ""
+    checkInterval: {{ .Values.quotaEnforcer.checkInterval }}
+    countTimeout: {{ .Values.quotaEnforcer.countTimeout }}
 metadata:
   labels:
     {{- include "groundcover.labels" . | nindent 4 }}

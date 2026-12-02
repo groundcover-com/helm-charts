@@ -2839,7 +2839,10 @@ quotaEnforcer:
   resizePolicy: []
   env: []
   logLevel: 4
+  httpPort: 8080
   healthProbePort: 8081
+  checkInterval: 30s
+  countTimeout: 25s
   tracing:
     writeTimeout: 5s
     flushInterval: 5s
