@@ -1,9 +1,17 @@
 {{- if and (eq .Values.global.auth.type "no-auth") (eq .Values.global.auth.enabled true) -}}
-{{- $globalKongIngressAnnotations := default (dict) .Values.onprem.kongIngressAnnotations }}
+{{- $globalKongIngressAnnotations := dict }}
+{{- $kongIngressAnnotationsByIngress := dict }}
+{{- range $key, $value := default (dict) .Values.onprem.kongIngressAnnotations }}
+{{- if kindIs "map" $value }}
+{{- $entry := dict }}{{- range $k, $v := $value }}{{- if not (kindIs "invalid" $v) }}{{- $_ := set $entry $k $v }}{{- end }}{{- end }}
+{{- $_ := set $kongIngressAnnotationsByIngress $key $entry }}
+{{- else if not (kindIs "invalid" $value) }}{{- $_ := set $globalKongIngressAnnotations $key $value }}
+{{- end }}
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (dict "konghq.com/protocols" "http,https") }}
+  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (get $kongIngressAnnotationsByIngress "router-no-auth-ingress" | default dict) (dict "konghq.com/protocols" "http,https") }}
   annotations:
     {{- range $key, $value := $noAuthAnnotations }}
     {{- printf "%s: %s" $key ($value | quote) | nindent 4 }}
@@ -27,7 +35,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (dict "konghq.com/plugins" "api-ingeress-plugin") }}
+  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (get $kongIngressAnnotationsByIngress "router-no-auth-api-ingress" | default dict) (dict "konghq.com/plugins" "api-ingeress-plugin") }}
   annotations:
     {{- range $key, $value := $noAuthAnnotations }}
     {{- printf "%s: %s" $key ($value | quote) | nindent 4 }}
@@ -59,7 +67,7 @@ lowercases the header value before the regex runs.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (dict "konghq.com/plugins" "api-ingeress-plugin" "konghq.com/headers.authorization" "~*^bearer gcsa_") }}
+  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (get $kongIngressAnnotationsByIngress "router-no-auth-apikey-ingress" | default dict) (dict "konghq.com/plugins" "api-ingeress-plugin" "konghq.com/headers.authorization" "~*^bearer gcsa_") }}
   annotations:
     {{- range $key, $value := $noAuthAnnotations }}
     {{- printf "%s: %s" $key ($value | quote) | nindent 4 }}
@@ -93,7 +101,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   {{- $rumPlugins := printf "%s-strip-authorization-prefix,%s-auth,%s-basic-auth,cors-allow-all" .Release.Name .Release.Name .Release.Name }}
-  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (dict "konghq.com/plugins" $rumPlugins) }}
+  {{- $noAuthAnnotations := mergeOverwrite (dict) $globalKongIngressAnnotations (get $kongIngressAnnotationsByIngress "ingestor-no-auth-rum-ingress" | default dict) (dict "konghq.com/plugins" $rumPlugins) }}
   annotations:
     {{- range $key, $value := $noAuthAnnotations }}
     {{- printf "%s: %s" $key ($value | quote) | nindent 4 }}
