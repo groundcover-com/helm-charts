@@ -828,6 +828,8 @@ logs:
     oldLogDelayStart: {{ .sensorValues.logs.pipeline.dropOldLogs.delayStart }}
     parallelProcessing:
       enabled: {{ dig "logs" "pipeline" "parallelProcessing" "enabled" false $sensorValues }}
+    logQuotas:
+      dropEnabled: {{ dig "logs" "pipeline" "logQuotas" "dropEnabled" false $sensorValues }}
 otelTracesAsLogs: {{ include "groundcover.sensor.otelTracesAsLogs" . }}
 otelPreprocess: true
 tracesOtlpEndpoint:

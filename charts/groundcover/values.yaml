@@ -858,6 +858,8 @@ agent:
           delayStart: 2m
         parallelProcessing:
           enabled: false
+        logQuotas:
+          dropEnabled: false
     apmIngestor:
       tracesOtlpEndpoint:
         # Spans handed to the processors at a time. Bounds the transient per-worker
@@ -2308,6 +2310,8 @@ ingestor:
         delayStart: 2m
       parallelProcessing:
         enabled: false
+      logQuotas:
+        dropEnabled: false
   pprof:
     enabled: '{{ include "telemetry.enabled" . }}'
     uploaderType: pyroscope

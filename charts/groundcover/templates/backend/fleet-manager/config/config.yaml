@@ -56,6 +56,14 @@ data:
       skipMigrations: {{ .Values.fleetManager.configManager.skipMigrations }}
       migrationsPath: {{ .Values.fleetManager.configManager.migrationsPath }}
       cacheRefreshInterval: {{ .Values.fleetManager.configManager.cacheRefreshInterval }}
+    {{- if and .Values.global.backend.enabled .Values.global.quotaEnforcer.enabled }}
+    externalProviders:
+      - configType: quota-blocks
+        url: http://{{ include "quota-enforcer.fullname" . }}:{{ .Values.quotaEnforcer.httpPort }}/api/v1/blocks
+        refreshInterval: 10s
+        staleAfter: 2m
+        timeout: 5s
+    {{- end }}
 metadata:
   labels:
     {{- include "groundcover.labels" . | nindent 4 }}
