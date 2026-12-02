@@ -127,6 +127,8 @@ global:
   # Don't turn it off and on again: v1 changes made while off never reach v2.
   monitorsService:
     enabled: false
+  quotaEnforcer:
+    enabled: false
   exportService:
     enabled: false
   frontendDomain: app.groundcover.com
@@ -2809,6 +2811,35 @@ monitorsService:
   healthProbePort: 8081
   # Monitors per page of GET /api/monitors/changes, which dispatch-center polls.
   notificationSettingsPageSize: 1000
+  tracing:
+    writeTimeout: 5s
+    flushInterval: 5s
+    batchSize: 50
+
+
+quotaEnforcer:
+  image:
+    repository: "{{ .Values.global.origin.registry }}/quota-enforcer"
+    tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
+  replicas: 1
+  additionalLabels:
+  additionalAnnotations:
+  podLabels:
+  podAnnotations:
+  affinity:
+  nodeSelector:
+  tolerations: []
+  priorityClassName:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  resizePolicy: []
+  env: []
+  logLevel: 4
+  healthProbePort: 8081
   tracing:
     writeTimeout: 5s
     flushInterval: 5s

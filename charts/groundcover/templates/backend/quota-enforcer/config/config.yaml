@@ -1,0 +1,32 @@
+{{ if and .Values.global.backend.enabled .Values.global.quotaEnforcer.enabled }}
+apiVersion: v1
+kind: ConfigMap
+data:
+  config.yaml: |
+    healthProbePort: {{ .Values.quotaEnforcer.healthProbePort }}
+    logLevel: {{ .Values.quotaEnforcer.logLevel }}
+    clusterId: {{ include "groundcover.clusterId" . | quote }}
+    {{- if eq (include "telemetry.enabled" .) "true" }}
+    tracing:
+      enabled: true
+      endpoint: {{ include "telemetry.traces.otlpUrl" . | quote }}
+      writeTimeout: {{ .Values.quotaEnforcer.tracing.writeTimeout }}
+      flushInterval: {{ .Values.quotaEnforcer.tracing.flushInterval }}
+      batchSize: {{ .Values.quotaEnforcer.tracing.batchSize }}
+      headers:
+        apikey: "OVERRIDDEN"
+    {{- end }}
+metadata:
+  labels:
+    {{- include "groundcover.labels" . | nindent 4 }}
+    {{- if .Values.quotaEnforcer.additionalLabels }}
+{{ toYaml .Values.quotaEnforcer.additionalLabels | indent 4 }}
+    {{- end }}
+  annotations:
+    groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+    {{- if .Values.quotaEnforcer.additionalAnnotations }}
+{{ toYaml .Values.quotaEnforcer.additionalAnnotations | indent 4 }}
+    {{- end }}
+  name: quota-enforcer-config
+  namespace: {{ .Release.Namespace }}
+{{ end }}
