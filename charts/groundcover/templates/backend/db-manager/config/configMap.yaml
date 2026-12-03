@@ -198,6 +198,7 @@ data:
       RefreshInterval: {{ .Values.dbManager.llmPricing.refreshInterval }}
     AWSCostReports:
       RefreshInterval: {{ .Values.awsCostReports.refreshInterval }}
+      FoldMaxMemoryGiB: {{ .Values.awsCostReports.foldMaxMemoryGiB }}
     CustomAttributesIndexes:
       InvertedIndexLogsKeys:
         {{- toYaml .Values.dbManager.customAttributesIndexes.invertedIndexLogsKeys | nindent 8 }}
