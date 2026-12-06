@@ -2814,7 +2814,6 @@ monitorsService:
   logLevel: 4
   httpPort: 8080
   healthProbePort: 8081
-  # Monitors per page of GET /api/monitors/changes, which dispatch-center polls.
   notificationSettingsPageSize: 1000
   tracing:
     writeTimeout: 5s
