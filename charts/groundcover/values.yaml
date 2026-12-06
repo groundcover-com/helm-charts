@@ -755,7 +755,7 @@ agent:
         # are invalid. Higher values increase the per-request memory budget.
         maxDecodedSampleRows: 10000
         minSamplePercent: 0.01
-        exportBatchSize: 350
+        exportBatchSize: 1000
         # Uncompressed bytes per profile export request; keep it under Vector's 100 MiB
         # decompressed request cap. Zero uses 90 MiB.
         exportBatchBytes: 94371840
@@ -2248,7 +2248,7 @@ ingestor:
       # Zero uses 10000; negative values are invalid. Other payload/normalization limits still apply.
       maxDecodedSampleRows: 10000
       minSamplePercent: 0.01
-      exportBatchSize: 350
+      exportBatchSize: 1000
       # Uncompressed bytes per profile export request; keep it under Vector's 100 MiB
       # decompressed request cap. Zero uses 90 MiB.
       exportBatchBytes: 94371840
