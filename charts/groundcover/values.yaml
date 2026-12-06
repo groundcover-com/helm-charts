@@ -236,7 +236,7 @@ global:
     # the rotated password (see the NOT-covered note below for the exception).
     # When true:
     #   * Chart adds `checksum/clickhouse-secret` annotations to the in-tree
-    #     consumer pod templates (db-manager, portal, chip, dispatch-center),
+    #     consumer pod templates (db-manager, portal, dispatch-center),
     #     to the CH server StatefulSet, and to keep-backend (the last two via
     #     their subcharts' `podAnnotations`), so any change to the rendered
     #     password value rolls those pods on the next `helm upgrade`.
@@ -2005,45 +2005,6 @@ queueBucketStreamer:
   tolerations: []
   affinity: {}
   topologySpreadConstraints: []
-
-chip:
-  enabled: false
-  replicaCount: 1
-  image:
-    registry: public.ecr.aws/groundcovercom
-    repository: chip
-    tag: "0.1.0"
-    pullPolicy: Always
-  serviceAccount:
-    name: ""
-    annotations: {}
-  tables:
-    - logs_v8
-    - traces_v2
-  storage:
-    s3:
-      bucket: ""
-      region: ""
-  processing:
-    optimalFileSizeRows: "1316666"
-    targetFileSizeMB: "128"
-    workloadBuckets: "16"
-    hashFunction: "xxh3"
-  temporal:
-    host: ""
-    taskQueue: "clickhouse-log-processing"
-    namespace: "default"
-  logLevel: "INFO"
-  nodeSelector: {}
-  tolerations: []
-  resources:
-    requests:
-      memory: "512Mi"
-      cpu: "500m"
-    limits:
-      memory: "2Gi"
-      cpu: "2000m"
-  resizePolicy: []
 
 # AWS cost reports (CUR). The integrations-agent streams CUR rows to Vector, which writes
 # aws_cost_reports_raw_v2; the fold MV rewrites aws_cost_reports_v2 every refreshInterval.
@@ -7005,6 +6966,8 @@ monitors-manager:
             customSettings:
               - setting: enable_analyzer
                 value: "1"
+              - setting: use_skip_indexes_on_data_read
+                value: "0"
               # Native monitors are Grafana alert rules evaluated through this datasource.
               - setting: workload
                 value: monitors
