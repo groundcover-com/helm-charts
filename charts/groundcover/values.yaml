@@ -779,7 +779,6 @@ agent:
           defaultPort: 0
         ebpfProfiler:
           enabled: false
-          selection: all
           image:
             repository: "{{ .Values.global.origin.registry }}/ebpf-profiler"
             tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
@@ -1238,12 +1237,12 @@ agent:
     preemptionPolicy: PreemptLowerPriority
 dbManager:
   partitionDropping:
-    audit: false
-    execute: false
+    audit: true
+    execute: true
     retryFailed: true
     interval: 6h
     queryTimeout: 60s
-    batchInterval: 1h
+    batchInterval: 15m
     maxBatchGiB: 10
     longMergeThreshold: 120s
     dropDuringLongMerges: false
