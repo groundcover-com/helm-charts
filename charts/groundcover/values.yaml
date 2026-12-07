@@ -3372,6 +3372,9 @@ portal:
     secretNameSuffix: ""
   autodiscovery: false
   maxResponseSizeBytes: 33554432
+  queryConcurrency:
+    clickhouseMaxInFlight: 500
+    victoriaMetricsMaxInFlight: 500
   
   # MetricsQL query usage tracking
   queryUsageTracker:

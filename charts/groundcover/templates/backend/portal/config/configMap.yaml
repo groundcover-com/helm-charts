@@ -10,6 +10,10 @@ data:
     startuptimeout: 1m0s
     MaxResponseSizeBytes: {{ .Values.portal.maxResponseSizeBytes }}
 
+    QueryConcurrency:
+      ClickhouseMaxInFlight: {{ .Values.portal.queryConcurrency.clickhouseMaxInFlight }}
+      VictoriaMetricsMaxInFlight: {{ .Values.portal.queryConcurrency.victoriaMetricsMaxInFlight }}
+
     ClusterId: {{ template "groundcover.clusterId" . }}
     MultipleClusterIds: 
     {{- with .Values.multipleClusterIds }}{{ toYaml . | nindent 6 }}{{- end }}  
