@@ -29,7 +29,7 @@ Usage:
   - |
       while true; do
         RESPONSE=$(mktemp)
-        HTTP_CODE=$(curl -H "apikey:$API_KEY" \
+        HTTP_CODE=$(printf 'apikey: %s\n' "$API_KEY" | curl -H @- \
       {{- if .root.Values.global.ingestion.tls_skip_verify }}
         -k \
       {{- end }}
