@@ -7,10 +7,14 @@
 {{- if not (kindIs "bool" .Values.queueIngestion.enabled) -}}
   {{- fail "incloud-ingress.queueIngestion.enabled must be a boolean" -}}
 {{- end -}}
+{{- if not (kindIs "bool" .Values.queueIngestion.rum) -}}
+  {{- fail "incloud-ingress.queueIngestion.rum must be a boolean" -}}
+{{- end -}}
 {{- if and .Values.queueIngestion.enabled (not (include "queue.enabled" .)) -}}
   {{- fail "incloud-ingress.queueIngestion.enabled requires global.queue.enabled and global.backend.enabled" -}}
 {{- end -}}
 {{- $queueIngestion := .Values.queueIngestion.enabled -}}
+{{- $rumToQueue := and $queueIngestion .Values.queueIngestion.rum -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -135,9 +139,9 @@ spec:
             pathType: Exact
             backend:
               service:
-                name: {{ .Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .) }}
+                name: {{ $rumToQueue | ternary (include "queue.fullname" .) (.Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .)) }}
                 port:
-                  number: {{ index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" | int }}
+                  number: {{ $rumToQueue | ternary (include "queue.httpPort" . | int) (index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" | int) }}
           {{- if and .Values.global.ingestor.enabled (index .Values.global "opentelemetry-collector" "ports" "rum-sourcemaps" "enabled") }}
           - path: {{ get (urlParse (include "opentelemetry-collector.rumsourcemaps.http.url" .)) "path" }}
             pathType: Exact

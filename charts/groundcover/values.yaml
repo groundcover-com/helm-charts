@@ -1790,7 +1790,7 @@ queue:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: queue
-    tag: "0.0.1"
+    tag: "0.0.2"
     pullPolicy: IfNotPresent
   logLevel: info
   serviceAccount:
@@ -1961,6 +1961,12 @@ queueBucketStreamer:
       prefix: '{{ include "queue-bucket-streamer.signalPrefix" (dict "root" . "key" "traces_prefix" "default" "traces") }}'
       destinations:
         - ingestor-traces
+    rum:
+      prefix: '{{ include "queue-bucket-streamer.signalPrefix" (dict "root" . "key" "rum_prefix" "default" "rum") }}'
+      format: JSONEachRow
+      max_batch_files: 1
+      destinations:
+        - ingestor-rum
   # Extra environment variables for the streamer container (rendered through tpl).
   env: []
   resources:

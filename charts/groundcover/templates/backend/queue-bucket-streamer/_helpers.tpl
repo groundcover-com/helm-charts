@@ -96,6 +96,18 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
   shards:
     - id: primary
       endpoint: {{ $base }}/v1/traces
+{{- $rum := .Values.queueBucketStreamer.signals.rum }}
+{{- if and $rum (not (has (lower (toString (dig "enabled" true $rum))) (list "" "false" "0"))) }}
+{{- if not .Values.global.ingestor.enabled }}
+{{- fail "queueBucketStreamer: global.ingestor.enabled is false, so there is nowhere to deliver the queue's RUM files; disable queueBucketStreamer.signals.rum" }}
+{{- end }}
+- id: ingestor-rum
+  shards:
+    - id: primary
+      endpoint: http://{{ include "ingestor.fullname" . }}:{{ index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" }}/ndjson/rum
+{{- else if and (dig "queueIngestion" "enabled" false (index .Values "incloud-ingress" | default dict)) (dig "queueIngestion" "rum" true (index .Values "incloud-ingress" | default dict)) }}
+{{- fail "queueBucketStreamer: incloud-ingress.queueIngestion sends RUM to the queue, but queueBucketStreamer.signals.rum is disabled, so nothing would drain it; set incloud-ingress.queueIngestion.rum: false to keep RUM on the ingestor" }}
+{{- end }}
 {{- end -}}
 
 {{- define "queue-bucket-streamer.config" -}}
