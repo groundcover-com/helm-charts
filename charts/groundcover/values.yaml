@@ -309,11 +309,11 @@ global:
     tracesTextIndex:
       enabled: false
     logsMainMergeTable:
-      enabled: false
+      enabled: true
     tracesMainMergeTable:
-      enabled: false
+      enabled: true
     eventsMainMergeTable:
-      enabled: false
+      enabled: true
     # Enables the standby ClickHouse cluster + HAProxy failover switch.
     ha:
       enabled: false
@@ -1302,7 +1302,7 @@ dbManager:
   objectStorageQueueOverrides: {}
   objectStorageDestTables:
     logs: "logs_v8"
-    traces: "traces_v2"
+    traces: "traces_v6"
     metricsMetadata: "metrics_metadata"
     events: "events_v3"
   # non_replicated_deduplication_window db-manager keeps on every MergeTree table, so a
@@ -5352,7 +5352,7 @@ vector:
             type: clickhouse
             endpoint: '{{ include "clickhouse.httpEndpoint" . }}'
             database: "groundcover"
-            table: "traces_v2"
+            table: "traces_v6"
             request:
               retry_attempts: 5
             auth:
