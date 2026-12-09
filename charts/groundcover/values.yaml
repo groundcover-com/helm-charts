@@ -3430,6 +3430,8 @@ dispatchCenter:
       # issue-graph image to those alerts and does nothing without it.
       interactiveNotifications: true
       attachIssueGraph: true
+  monitorsService:
+    enabled: false
   env: []
   image:
     repository: "{{ .Values.global.origin.registry }}/dispatch-center"

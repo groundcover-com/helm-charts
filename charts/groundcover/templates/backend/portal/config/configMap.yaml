@@ -22,6 +22,9 @@ data:
     {{- if and .Values.global.backend.enabled .Values.global.monitorsService.enabled }}
     {{- $features = append $features "monitors-v2" }}
     {{- end }}
+    {{- if and .Values.global.backend.enabled .Values.global.dispatchCenter.enabled .Values.dispatchCenter.monitorsService.enabled }}
+    {{- $features = append $features "dispatch-center-monitors-service" }}
+    {{- end }}
     {{- if .Values.global.investigationService.enabled }}
     {{- $features = append $features "investigations" }}
     {{- end }}

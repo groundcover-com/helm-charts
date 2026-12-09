@@ -2,6 +2,10 @@
 {{- printf "%s-monitors-service" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{- define "monitors-service.url" -}}
+{{- printf "http://%s:%v" (include "monitors-service.fullname" .) .Values.monitorsService.httpPort -}}
+{{- end -}}
+
 {{/* Container env shared by the deployment and the reconcile CronJob. */}}
 {{- define "monitors-service.containerEnv" -}}
 env:
@@ -55,13 +59,8 @@ priorityClassName: {{ .Values.monitorsService.priorityClassName }}
 {{- end }}
 {{- end -}}
 
-{{/* Init container shared by the deployment and the reconcile CronJob. */}}
 {{- define "monitors-service.waitForSchemaInitContainer" -}}
-{{- /* The highest monitorsstore migration; k8s/groundcover/monitors_service_test.go checks. */ -}}
 {{- $monitorsSchemaVersion := 2 -}}
-# db-manager migrates the monitors store in the same release but may finish
-# later, and a customer can skip releases. Hold this pod until the store is at
-# the version this code writes (during a rollout the old pods keep serving).
 - name: wait-for-monitors-schema
   image: {{ include "postgresql.initContainers.image" . }}
   env:
@@ -84,7 +83,6 @@ priorityClassName: {{ .Values.monitorsService.priorityClassName }}
   - /bin/sh
   - -c
   args:
-  # Errors until db-manager creates the database and schema_migrations: not yet, not a failure.
   - |
     until psql -tAc "SELECT version >= {{ $monitorsSchemaVersion }} AND NOT dirty FROM schema_migrations" 2>/dev/null | grep -q t; do
       echo "waiting for db-manager to migrate the monitors store to version {{ $monitorsSchemaVersion }}"

@@ -96,6 +96,23 @@ spec:
               sleep 2
             done
             echo "ClickHouse is up"
+      {{- if .Values.dispatchCenter.monitorsService.enabled }}
+      - name: wait-for-monitors-service
+        image: '{{ tpl .Values.curl.image.repository . }}:{{ tpl .Values.curl.image.tag . }}'
+        command:
+          - /bin/sh
+          - -c
+        args:
+          - |
+            URL="{{ include "monitors-service.url" . }}/health"
+
+            echo "Waiting for monitors-service at ${URL}..."
+            while [ "$(curl -s -o /dev/null -w '%{http_code}' "${URL}")" != "200" ]; do
+              echo "monitors-service is unavailable - sleeping"
+              sleep 2
+            done
+            echo "monitors-service is up"
+      {{- end }}
       - name: wait-for-db
         image: {{ include "postgresql.initContainers.image" . }}
         env:

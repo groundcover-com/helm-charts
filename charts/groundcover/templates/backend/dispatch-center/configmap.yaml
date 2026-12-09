@@ -1,4 +1,7 @@
 {{- if and .Values.global.backend.enabled .Values.global.dispatchCenter.enabled }}
+{{- if and .Values.dispatchCenter.monitorsService.enabled (not .Values.global.monitorsService.enabled) }}
+{{- fail "dispatchCenter.monitorsService.enabled needs monitors-service: set global.monitorsService.enabled" }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -94,6 +97,11 @@ data:
       initialUpdateTimeout: {{ .Values.fleetClientConfig.initialUpdateTimeout }}
       insecureSkipVerify: {{ .Values.fleetClientConfig.tlsSkipVerify }}
     
+    monitorsService:
+      enabled: {{ .Values.dispatchCenter.monitorsService.enabled }}
+      url: {{ include "monitors-service.url" . | quote }}
+      pollInterval: {{ .Values.fleetClientConfig.requestInterval }}
+
     secretStore:
       url: {{ include "fleet-manager.base.url" . }}
 
