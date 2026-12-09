@@ -2781,6 +2781,7 @@ monitorsService:
   httpPort: 8080
   healthProbePort: 8081
   notificationSettingsPageSize: 1000
+  notificationSettingsDeletedWindow: 24h
   tracing:
     writeTimeout: 5s
     flushInterval: 5s
