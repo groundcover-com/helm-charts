@@ -23,6 +23,12 @@ spec:
     port: {{ .Values.fleetManager.manageHttpPort }}
     protocol: TCP
     targetPort: manage-http
+  {{- if eq (include "quotas.enabled" .) "true" }}
+  - name: quotas-http
+    port: {{ .Values.fleetManager.quotas.httpPort }}
+    protocol: TCP
+    targetPort: quotas-http
+  {{- end }}
   selector:
     app: fleet-manager
   type: ClusterIP

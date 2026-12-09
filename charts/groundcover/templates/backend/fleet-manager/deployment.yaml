@@ -81,6 +81,13 @@ spec:
             secretKeyRef:
               name: {{ include "postgresql.secretName" . }}
               key: {{ include "postgresql.adminPasswordKey" . }}
+        {{- if eq (include "quotas.enabled" .) "true" }}
+        - name: GC_QUOTAS_CLICKHOUSE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: {{ include "clickhouse.secretName" . }}
+              key: {{ include "clickhouse.secretKey" . }}
+        {{- end }}
         {{- if eq (include "telemetry.enabled" .) "true" }}
         - name: GC_TRACING_HEADERS_APIKEY
           valueFrom:
@@ -109,6 +116,10 @@ spec:
           name: manage-http
         - containerPort: {{ .Values.fleetManager.healthProbePort }}
           name: health-http
+        {{- if eq (include "quotas.enabled" .) "true" }}
+        - containerPort: {{ .Values.fleetManager.quotas.httpPort }}
+          name: quotas-http
+        {{- end }}
         - containerPort: 9102
           name: fleet-metrics
         readinessProbe:
