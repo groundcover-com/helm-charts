@@ -1,0 +1,25 @@
+{{- if and (eq (include "queue-bucket-streamer.enabled" .) "true") (include "queue-bucket-streamer.internalIngress.enabled" .) }}
+{{- $internalIngress := dig "internalIngress" (dict) (index .Values "incloud-ingress" | default dict) }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "ingestor.fullname" . }}-internal-queue-replay
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "groundcover.labels" . | nindent 4 }}
+    app.kubernetes.io/name: kong-internal
+spec:
+  ingressClassName: {{ $internalIngress.ingressClassName }}
+  rules:
+    - http:
+        paths:
+          {{- range include "queue-bucket-streamer.internalIngress.paths" . | fromJsonArray }}
+          - path: {{ .path }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "ingestor.fullname" $ }}
+                port:
+                  number: {{ .port | int }}
+          {{- end }}
+{{- end }}

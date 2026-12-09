@@ -74,7 +74,57 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- if $prefix -}}{{ $prefix }}/v1/{{- else -}}v1/{{- end -}}
 {{- end -}}
 
+{{- define "queue-bucket-streamer.internalIngress.enabled" -}}
+{{- if dig "internalIngress" "enabled" false .Values.queueBucketStreamer.ingestor -}}true{{- end -}}
+{{- end -}}
+
+{{- define "queue-bucket-streamer.rum.enabled" -}}
+{{- $rum := .Values.queueBucketStreamer.signals.rum -}}
+{{- if and $rum (not (has (lower (toString (dig "enabled" true $rum))) (list "" "false" "0"))) -}}true{{- end -}}
+{{- end -}}
+
+{{- define "queue-bucket-streamer.internalIngress.paths" -}}
+{{- $otlp := include "ingestor.otlphttp.port" . | int -}}
+{{- $paths := list (dict "path" "/v1/logs" "port" $otlp) (dict "path" "/v1/traces" "port" $otlp) -}}
+{{- if include "queue-bucket-streamer.rum.enabled" . -}}
+{{- $paths = append $paths (dict "path" "/ndjson/rum" "port" (index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" | int)) -}}
+{{- end -}}
+{{- toJson $paths -}}
+{{- end -}}
+
+{{- define "queue-bucket-streamer.internalIngress.validate" -}}
+{{- $key := "queueBucketStreamer.ingestor.internalIngress.enabled" -}}
+{{- if .Values.queueBucketStreamer.ingestor.url -}}
+{{- fail (printf "%s sends batches through the internal Kong, so queueBucketStreamer.ingestor.url would be ignored; unset one of them" $key) -}}
+{{- end -}}
+{{- if not .Values.global.ingestor.enabled -}}
+{{- fail (printf "%s routes to this release's ingestor, but global.ingestor.enabled is false" $key) -}}
+{{- end -}}
+{{- $internalIngress := dig "internalIngress" (dict) (index .Values "incloud-ingress" | default dict) -}}
+{{- if not (dig "enabled" false $internalIngress) -}}
+{{- fail (printf "%s requires incloud-ingress.internalIngress.enabled" $key) -}}
+{{- end -}}
+{{- if not (dig "service" "http" "enabled" false $internalIngress) -}}
+{{- fail (printf "%s requires incloud-ingress.internalIngress.service.http.enabled (the streamer cannot reach an HTTPS-only internal Kong)" $key) -}}
+{{- end -}}
+{{- $paths := list -}}
+{{- range include "queue-bucket-streamer.internalIngress.paths" . | fromJsonArray -}}
+{{- $paths = append $paths .path -}}
+{{- end -}}
+{{- range $route := $internalIngress.routes -}}
+{{- range $route.paths -}}
+{{- if has .path $paths -}}
+{{- fail (printf "%s adds internal Kong routes for %s, but incloud-ingress.internalIngress.routes entry %q already routes %s" $key (join ", " $paths) $route.name .path) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "queue-bucket-streamer.ingestorUrl" -}}
+{{- if include "queue-bucket-streamer.internalIngress.enabled" . -}}
+{{- include "queue-bucket-streamer.internalIngress.validate" . -}}
+{{- include "vector.internalIngress.url.base" . -}}
+{{- else -}}
 {{- with .Values.queueBucketStreamer.ingestor.url -}}
 {{- tpl . $ | trimSuffix "/" -}}
 {{- else -}}
@@ -82,6 +132,7 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- fail "queueBucketStreamer: global.ingestor.enabled is false and queueBucketStreamer.ingestor.url is empty, so there is nowhere to deliver the queue's objects" -}}
 {{- end -}}
 {{- printf "http://%s:%s" (include "ingestor.fullname" .) (include "ingestor.otlphttp.port" .) -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 
@@ -96,15 +147,18 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
   shards:
     - id: primary
       endpoint: {{ $base }}/v1/traces
-{{- $rum := .Values.queueBucketStreamer.signals.rum }}
-{{- if and $rum (not (has (lower (toString (dig "enabled" true $rum))) (list "" "false" "0"))) }}
+{{- if include "queue-bucket-streamer.rum.enabled" . }}
 {{- if not .Values.global.ingestor.enabled }}
 {{- fail "queueBucketStreamer: global.ingestor.enabled is false, so there is nowhere to deliver the queue's RUM files; disable queueBucketStreamer.signals.rum" }}
+{{- end }}
+{{- $rumBase := printf "http://%s:%d" (include "ingestor.fullname" .) (index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" | int) }}
+{{- if include "queue-bucket-streamer.internalIngress.enabled" . }}
+{{- $rumBase = $base }}
 {{- end }}
 - id: ingestor-rum
   shards:
     - id: primary
-      endpoint: http://{{ include "ingestor.fullname" . }}:{{ index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" }}/ndjson/rum
+      endpoint: {{ $rumBase }}/ndjson/rum
 {{- else if and (dig "queueIngestion" "enabled" false (index .Values "incloud-ingress" | default dict)) (dig "queueIngestion" "rum" true (index .Values "incloud-ingress" | default dict)) }}
 {{- fail "queueBucketStreamer: incloud-ingress.queueIngestion sends RUM to the queue, but queueBucketStreamer.signals.rum is disabled, so nothing would drain it; set incloud-ingress.queueIngestion.rum: false to keep RUM on the ingestor" }}
 {{- end }}
