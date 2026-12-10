@@ -430,7 +430,8 @@ victoria-metrics-distributed:
             tag: v1.137.0-cluster-20260303        
           extraArgs:
             maxConcurrentInserts: "1000"
-            maxLabelsPerTimeseries: "50"
+            maxLabelsPerTimeseries: "70"
+            sortLabels: "true"
           podMetadata:
             annotations:
               prometheus.io/port: "8480"
