@@ -1007,7 +1007,7 @@ agent:
         payloadSizeLimit: 10240
       obfuscationConfig:
         keyValueConfig:
-          enabled: false
+          enabled: true
           mode: "ObfuscateSpecificValues"
           caseSensitive: false
           specificKeys:
@@ -1017,6 +1017,16 @@ agent:
             - "secret_id"
             - "password"
             - "private_key"
+            - "access_token"
+            - "refresh_token"
+            - "id_token"
+            - "client_secret"
+            - "code_verifier"
+            - "accessToken"
+            - "refreshToken"
+            - "idToken"
+            - "clientSecret"
+            - "codeVerifier"
         unstructuredConfig:
     grpchandler:
       truncationConfig:
