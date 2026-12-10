@@ -169,6 +169,18 @@ spec:
                   key: {{ .Values.vayu.tokenKey | default "vayu-token" | quote }}
                   optional: true
             {{- end }}
+            {{- if .Values.stripe.secretName }}
+            - name: GC_BILLING_STRIPESECRETKEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.stripe.secretName | quote }}
+                  key: {{ .Values.stripe.secretKeyKey | default "stripe-secret-key" | quote }}
+            - name: GC_BILLING_STRIPEWEBHOOKSECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.stripe.secretName | quote }}
+                  key: {{ .Values.stripe.webhookSecretKey | default "stripe-webhook-secret" | quote }}
+            {{- end }}
             {{- if .Values.configurationSecretName }}
             - name: CONFIG_OVERRIDES_PATH
               value: /config-secret/config.yaml
