@@ -1,4 +1,4 @@
-{{- if or (eq .Values.global.auth.type "no-auth") ( eq .Values.global.airgap true) -}}
+{{- if include "router.jwt.useGenerated" . -}}
 {{- $generatedSecretName := include "router.jwt.generatedSecretName" . -}}
 {{- if not (lookup "v1" "Secret" .Release.Namespace $generatedSecretName) }}
 ---
@@ -92,16 +92,15 @@ spec:
               openssl genpkey -algorithm RSA -out /tmp/private_key.pem -pkeyopt rsa_keygen_bits:2048
               openssl pkey -in /tmp/private_key.pem -pubout -out /tmp/public_key.pem
 
-              # Create Kubernetes secret
+              # Labels are set before create: the Role has no patch verb, and one write leaves no unlabeled secret.
               kubectl create secret generic "$SECRET_NAME" \
                 --from-file=private_key.pem=/tmp/private_key.pem \
                 --from-file=public_key.pem=/tmp/public_key.pem \
-                -n "$NAMESPACE"
-
-              kubectl label secret "$SECRET_NAME" \
-                app.kubernetes.io/managed-by=Helm \
-                app.kubernetes.io/part-of=groundcover \
-                -n "$NAMESPACE"
+                -n "$NAMESPACE" --dry-run=client -o yaml \
+                | kubectl label --local -f - -o yaml \
+                    app.kubernetes.io/managed-by=Helm \
+                    app.kubernetes.io/part-of=groundcover \
+                | kubectl create -f -
 
               echo "Successfully created secret $SECRET_NAME"
 {{- end }}
