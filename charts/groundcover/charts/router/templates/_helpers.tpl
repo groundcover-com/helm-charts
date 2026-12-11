@@ -147,6 +147,18 @@ Validate and render a container resizePolicy block.
 {{ print "groundcover-jwt-generated" }}
 {{- end -}}
 
+{{- define "router.jwt.selfSigned" -}}
+{{- if or (has .Values.global.auth.type (list "no-auth" "sandbox")) (eq .Values.global.airgap true) -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{- define "router.jwt.useGenerated" -}}
+{{- if and (include "router.jwt.selfSigned" .) .Values.jwt.generated -}}
+true
+{{- end -}}
+{{- end -}}
+
 {{- define "router.jwt.secretKey" -}}
 {{ print "private_key.pem" }}
 {{- end -}}
