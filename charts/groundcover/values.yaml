@@ -778,7 +778,6 @@ agent:
           # port named *-profiles, then *-metrics, then http2.
           defaultPort: 0
         ebpfProfiler:
-          enabled: false
           image:
             repository: "{{ .Values.global.origin.registry }}/ebpf-profiler"
             tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"

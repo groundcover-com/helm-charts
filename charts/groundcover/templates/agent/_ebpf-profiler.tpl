@@ -1,20 +1,25 @@
 {{- define "groundcover.ebpfProfiler.enabled" -}}
 {{- $root := .root -}}
 {{- $sensorValues := .sensorValues -}}
-{{- $enabled := dig "receivers" "profiles" "ebpfProfiler" "enabled" false $sensorValues -}}
+{{- $profiler := dig "receivers" "profiles" "ebpfProfiler" (dict) $sensorValues -}}
+{{- $enabled := dig "enabled" true $profiler -}}
 {{- if not (kindIs "bool" $enabled) -}}
   {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled must be a boolean" -}}
 {{- end -}}
 {{- $sensorWithoutEBPF := not (dig "ebpfEnabled" true $sensorValues) -}}
+{{- $ebpfEnabledFromRef := false -}}
+{{- $ebpfModeFromRef := false -}}
 {{- $ebpfMode := include "groundcover.sensor.ebpfMode" . -}}
 {{- range $sensorValues.env -}}
   {{- if eq (toString .name) "FLORA_EBPFENABLED" -}}
-    {{- $sensorWithoutEBPF = has (tpl (toString .value) $root) (list "false" "False" "FALSE" "f" "F" "0") -}}
+    {{- $ebpfEnabledFromRef = hasKey . "valueFrom" -}}
+    {{- if not $ebpfEnabledFromRef -}}
+      {{- $sensorWithoutEBPF = has (tpl (toString .value) $root) (list "false" "False" "FALSE" "f" "F" "0") -}}
+    {{- end -}}
   {{- end -}}
   {{- if eq (toString .name) "FLORA_EBPFMODE" -}}
-    {{- if hasKey . "valueFrom" -}}
-      {{- $ebpfMode = lower (trim (tpl (toString .value) $root)) -}}
-    {{- else -}}
+    {{- $ebpfModeFromRef = hasKey . "valueFrom" -}}
+    {{- if not $ebpfModeFromRef -}}
       {{- $ebpfMode = lower (trim (tpl (toString (get . "value")) $root)) -}}
       {{- if not (has $ebpfMode (list "" "enabled" "disabled" "auto")) -}}
         {{- fail "FLORA_EBPFMODE in agent.sensor.env must be one of: empty, enabled, disabled, auto" -}}
@@ -26,7 +31,31 @@
   {{- $sensorWithoutEBPF = eq $ebpfMode "disabled" -}}
 {{- end -}}
 {{- if and $enabled (not $root.Values.agent.gke.autopilot.enabled) (not $sensorWithoutEBPF) -}}
+  {{- $unavailable := "" -}}
+  {{- if $ebpfEnabledFromRef -}}
+    {{- $unavailable = "enabled requires FLORA_EBPFENABLED in agent.sensor.env to be a value, not valueFrom" -}}
+  {{- else if $ebpfModeFromRef -}}
+    {{- $unavailable = "enabled requires FLORA_EBPFMODE in agent.sensor.env to be a value, not valueFrom" -}}
+  {{- else if ne (toString $sensorValues.collectionEnabled) "true" -}}
+    {{- $unavailable = "enabled requires agent.sensor.collectionEnabled=true" -}}
+  {{- else if ne (toString $sensorValues.ingestionEnabled) "true" -}}
+    {{- $unavailable = "enabled requires agent.sensor.ingestionEnabled=true" -}}
+  {{- else if ne (toString (dig "apmIngestor" "otel" "direct" "enabled" false $sensorValues)) "true" -}}
+    {{- $unavailable = "enabled requires agent.sensor.apmIngestor.otel.direct.enabled=true" -}}
+  {{- else if ne (toString (dig "apmIngestor" "otel" "direct" "otlp" "enabled" false $sensorValues)) "true" -}}
+    {{- $unavailable = "enabled requires agent.sensor.apmIngestor.otel.direct.otlp.enabled=true" -}}
+  {{- else if le (dig "apmIngestor" "otel" "direct" "otlp" "grpcPort" 0 $sensorValues | int) 0 -}}
+    {{- $unavailable = "enabled requires agent.sensor.apmIngestor.otel.direct.otlp.grpcPort to be greater than zero" -}}
+  {{- else if ne (toString (dig "receivers" "profiles" "enabled" false $sensorValues)) "true" -}}
+    {{- $unavailable = "enabled requires agent.sensor.receivers.profiles.enabled=true" -}}
+  {{- else if ne (toString $root.Values.global.fleetmanager.enabled) "true" -}}
+    {{- $unavailable = "enabled requires global.fleetmanager.enabled=true" -}}
+  {{- end -}}
+  {{- if not $unavailable -}}
 true
+  {{- else if hasKey $profiler "enabled" -}}
+    {{- fail (printf "agent.sensor.receivers.profiles.ebpfProfiler.%s" $unavailable) -}}
+  {{- end -}}
 {{- end -}}
 {{- end -}}
 
@@ -62,37 +91,7 @@ true
 {{- $sensorValues := .sensorValues -}}
 {{- $profiler := dig "receivers" "profiles" "ebpfProfiler" (dict) $sensorValues -}}
 {{- if include "groundcover.ebpfProfiler.enabled" . -}}
-  {{- $ebpfSwitchFromRef := false -}}
-  {{- range $sensorValues.env -}}
-    {{- if eq (toString .name) "FLORA_EBPFENABLED" -}}
-      {{- $ebpfSwitchFromRef = hasKey . "valueFrom" -}}
-    {{- end -}}
-  {{- end -}}
-  {{- if $ebpfSwitchFromRef -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires FLORA_EBPFENABLED in agent.sensor.env to be a value, not valueFrom" -}}
-  {{- end -}}
-  {{- if ne (toString $sensorValues.collectionEnabled) "true" -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires agent.sensor.collectionEnabled=true" -}}
-  {{- end -}}
-  {{- if ne (toString $sensorValues.ingestionEnabled) "true" -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires agent.sensor.ingestionEnabled=true" -}}
-  {{- end -}}
-  {{- if ne (toString (dig "apmIngestor" "otel" "direct" "enabled" false $sensorValues)) "true" -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires agent.sensor.apmIngestor.otel.direct.enabled=true" -}}
-  {{- end -}}
-  {{- if ne (toString (dig "apmIngestor" "otel" "direct" "otlp" "enabled" false $sensorValues)) "true" -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires agent.sensor.apmIngestor.otel.direct.otlp.enabled=true" -}}
-  {{- end -}}
   {{- $grpcPort := dig "apmIngestor" "otel" "direct" "otlp" "grpcPort" 0 $sensorValues | int -}}
-  {{- if le $grpcPort 0 -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires agent.sensor.apmIngestor.otel.direct.otlp.grpcPort to be greater than zero" -}}
-  {{- end -}}
-  {{- if ne (toString (dig "receivers" "profiles" "enabled" false $sensorValues)) "true" -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires agent.sensor.receivers.profiles.enabled=true" -}}
-  {{- end -}}
-  {{- if ne (toString $root.Values.global.fleetmanager.enabled) "true" -}}
-    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.enabled requires global.fleetmanager.enabled=true" -}}
-  {{- end -}}
   {{- $samples := toString $profiler.samplesPerSecond -}}
   {{- if not (and (regexMatch "^[0-9]+$" $samples) (le 1 (atoi $samples)) (le (atoi $samples) 1000)) -}}
     {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.samplesPerSecond must be a whole number from 1 to 1000" -}}
