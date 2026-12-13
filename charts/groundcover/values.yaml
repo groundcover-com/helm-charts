@@ -889,7 +889,7 @@ agent:
         enabled: false
         flushInterval: 30s
         # Exact trace source values eligible for span-based APM measurements. [] disables all sources.
-        allowedSources: [opentelemetry, Datadog]
+        allowedSources: [opentelemetry, Datadog, grafana-alloy]
       dataDog:
         enabled: true
         tracesPort: 8126
@@ -2348,7 +2348,7 @@ ingestor:
       enabled: true
       flushInterval: 30s
       # Exact trace source values eligible for span-based APM measurements. [] disables all sources.
-      allowedSources: [opentelemetry, Datadog]
+      allowedSources: [opentelemetry, Datadog, grafana-alloy]
     dataDog:
       enabled: true
       tracesPort: 8126
@@ -2653,7 +2653,7 @@ metricsAggregator:
       enabled: false
       flushInterval: 30s
       # Exact trace source values eligible for span-based APM measurements. [] disables all sources.
-      allowedSources: [opentelemetry, Datadog]
+      allowedSources: [opentelemetry, Datadog, grafana-alloy]
     dataDog:
       enabled: false
     otel:
