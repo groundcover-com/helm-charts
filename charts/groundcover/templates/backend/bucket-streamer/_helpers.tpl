@@ -107,9 +107,20 @@ output. Callers guard on this, so collapse it to an empty string here.
 The primary destination is the release's own ClickHouse cluster: shard-0 is the
 main shard, shard-1..N are the extra shards (same naming db-manager uses).
 The password is a placeholder the init container substitutes at pod start so
-it never lands in the ConfigMap.
+it never lands in the ConfigMap. Shards listed in bucketStreamer.drainingShards
+are rendered with draining: true.
 */}}
 {{- define "bucket-streamer.primaryDestination" -}}
+{{- $shardCount := int .Values.clickhouse.shards }}
+{{- $draining := dict }}
+{{- range .Values.bucketStreamer.drainingShards }}
+{{- $i := int . }}
+{{- /* int turns 2.9 into 2 and true into 1: only whole numbers read back unchanged. */}}
+{{- if or (ne (toString $i) (toString .)) (lt $i 1) (ge $i $shardCount) }}
+{{- fail (printf "bucketStreamer.drainingShards: %v is not an extra shard of this release (clickhouse.shards is %d); shard 0 cannot drain, because signals without extra_shards only go there" . $shardCount) }}
+{{- end }}
+{{- $_ := set $draining (toString $i) true }}
+{{- end -}}
 - id: default
   shards:
     - id: shard-0
@@ -124,6 +135,9 @@ it never lands in the ConfigMap.
       database: {{ include "clickhouse.database" $ }}
       username: {{ include "clickhouse.username" $ }}
       password: "__CH_PASSWORD__"
+{{- if hasKey $draining (toString $i) }}
+      draining: true
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end -}}

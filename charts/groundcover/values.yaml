@@ -1666,6 +1666,14 @@ bucketStreamer:
   # default placeholder is substituted from a Secret at pod start), so set one
   # only for a credential you accept storing there.
   extraDestinations: []
+  # Indexes of the release's own ClickHouse shards to drain before removing them,
+  # e.g. [2, 3] ahead of lowering clickhouse.shards from 4 to 2. A draining shard
+  # gets no new batches; batches already pinned to it still finish. Its data stays
+  # readable while it is still in clickhouse.shards, so keep it there until that
+  # data has aged out of retention, then lower clickhouse.shards and drop the
+  # entries. Shard 0 cannot drain: signals without extra_shards only go there.
+  # The standby destination is not affected.
+  drainingShards: []
   # Raw sections of the streamer's config.yaml (scanner, worker, reaper,
   # clickhouse). Rendered through tpl and emitted as-is; see the
   # bucket-streamer config.example.yaml for every key. An object_store section
