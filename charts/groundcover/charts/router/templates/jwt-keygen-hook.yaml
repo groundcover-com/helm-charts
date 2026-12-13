@@ -1,4 +1,4 @@
-{{- if include "router.jwt.useGenerated" . -}}
+{{- if include "router.jwt.useGeneratedKey" . -}}
 {{- $generatedSecretName := include "router.jwt.generatedSecretName" . -}}
 {{- if not (lookup "v1" "Secret" .Release.Namespace $generatedSecretName) }}
 ---

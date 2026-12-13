@@ -76,8 +76,10 @@ spec:
           volumeMounts:
             - name: config-volume
               mountPath: /config
+            {{- if include "router.jwt.useGeneratedKey" . }}
             - name: certs
               mountPath: /certs
+            {{- end }}
             {{- if .Values.configurationSecretName }}
             - name: config-secret-volume
               mountPath: /config-secret
@@ -285,9 +287,11 @@ spec:
           secret:
             secretName: {{ .Values.configurationSecretName }}
         {{- end }}
+        {{- if include "router.jwt.useGeneratedKey" . }}
         - name: certs
           secret:
-            secretName: {{ ternary (include "router.jwt.generatedSecretName" .) (include "router.jwt.secretName" .) (eq (include "router.jwt.useGenerated" .) "true") }}
+            secretName: {{ include "router.jwt.generatedSecretName" . }}
+        {{- end }}
         {{- if .Values.gcpCredentials }}
         - name: gcp-credentials
           configMap:

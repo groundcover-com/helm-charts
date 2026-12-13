@@ -139,37 +139,14 @@ Validate and render a container resizePolicy block.
 {{ printf "%s/%s:%s" .Values.origin.registry (tpl .Values.origin.repository .) .Values.origin.tag -}}
 {{- end -}}
 
-{{- define "router.jwt.secretName" -}}
-{{ print "groundcover-jwt" }}
-{{- end -}}
-
-{{- define "router.jwt.generatedSecretName" -}}
-{{ print "groundcover-jwt-generated" }}
-{{- end -}}
-
-{{- define "router.jwt.selfSigned" -}}
+{{- define "router.jwt.useGeneratedKey" -}}
 {{- if or (has .Values.global.auth.type (list "no-auth" "sandbox")) (eq .Values.global.airgap true) -}}
 true
 {{- end -}}
 {{- end -}}
 
-{{- define "router.jwt.useGenerated" -}}
-{{- if and (include "router.jwt.selfSigned" .) .Values.jwt.generated -}}
-true
-{{- end -}}
-{{- end -}}
-
-{{- define "router.jwt.secretKey" -}}
-{{ print "private_key.pem" }}
-{{- end -}}
-
-{{- define "router.jwt.privateKey" -}}
-{{- $secret := (lookup "v1" "Secret" .Release.Namespace (include "router.jwt.secretName" .) | default dict) -}}
-{{- if $secret -}}
-    {{- index $secret "data" (include "router.jwt.secretKey" .) -}}
-{{- else -}}
-    {{- genPrivateKey "rsa" | b64enc -}}
-{{- end -}}
+{{- define "router.jwt.generatedSecretName" -}}
+{{ print "groundcover-jwt-generated" }}
 {{- end -}}
 
 {{- define "backendConfig.namespace" -}}
