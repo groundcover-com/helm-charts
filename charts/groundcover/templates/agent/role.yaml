@@ -36,4 +36,12 @@ rules:
   resourceNames:
   - privileged
 {{- end }}
+- apiGroups:
+  - ""
+  resources:
+  - events
+  verbs:
+  - get
+  - create
+  - update
 {{ end -}}
