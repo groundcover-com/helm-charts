@@ -1,0 +1,52 @@
+{{- $limit := .Values.mcpRegistrationRateLimit -}}
+{{- if and .Values.enabled $limit.enabled -}}
+{{- $class := required "router.mcpRegistrationRateLimit.ingressClassName is required" $limit.ingressClassName -}}
+{{- if empty $limit.hosts -}}
+{{- fail "router.mcpRegistrationRateLimit.hosts is required" -}}
+{{- end -}}
+{{- $hosts := $limit.hosts -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" (toString $limit.minute)) -}}
+{{- fail "router.mcpRegistrationRateLimit.minute must be a positive integer" -}}
+{{- end -}}
+{{- $name := printf "%s-mcp-registration" (include "router.fullname" .) | trunc 63 | trimSuffix "-" -}}
+apiVersion: configuration.konghq.com/v1
+kind: KongPlugin
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    kubernetes.io/ingress.class: {{ $class | quote }}
+plugin: rate-limiting
+config:
+  minute: {{ $limit.minute }}
+  limit_by: service
+  policy: local
+  fault_tolerant: false
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    {{- $annotations := mergeOverwrite (dict "konghq.com/protocols" "https" "konghq.com/https-redirect-status-code" "308") (deepCopy $limit.annotations) (dict "konghq.com/plugins" $name "konghq.com/methods" "POST" "konghq.com/strip-path" "false" "konghq.com/preserve-host" "true") }}
+    {{- if gt (len $hosts) 1 }}
+    {{- $_ := set $annotations "konghq.com/host-aliases" (join "," (rest $hosts)) }}
+    {{- end }}
+    {{- range $key, $value := $annotations }}
+    {{- printf "%s: %s" $key ($value | quote) | nindent 4 }}
+    {{- end }}
+spec:
+  ingressClassName: {{ $class | quote }}
+  rules:
+    - host: {{ first $hosts | quote }}
+      http:
+        paths:
+          - path: /register-client
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "router.service.name" . }}
+                port:
+                  name: frontend
+{{- end -}}
