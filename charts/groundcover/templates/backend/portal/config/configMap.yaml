@@ -124,13 +124,6 @@ data:
       GrafanaUser: {{ $sr.grafanaUser | default "grafana_reader" }}
       RoleName: {{ $sr.roleName | default "sensitive_data_reader" }}
 
-    {{- /* The portal probes scheme_version for when db-manager added each signal's text
-           indexes and publishes it as the logsTextIndex / tracesTextIndex backend property. */}}
-    LogsTextIndex:
-      Enabled: {{ (.Values.global.clickhouse.logsTextIndex | default dict).enabled | default false }}
-    TracesTextIndex:
-      Enabled: {{ (.Values.global.clickhouse.tracesTextIndex | default dict).enabled | default false }}
-
     MonitorsManager:
       Enabled: false
       URL: "OVERRIDEN"

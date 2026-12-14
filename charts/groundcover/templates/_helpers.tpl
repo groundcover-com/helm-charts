@@ -337,20 +337,11 @@ Get cluster_id from values or generate random one
 {{- end -}}
 
 {{/*
-Minimum ClickHouse major.minor db-manager waits for on every shard before migrating:
-dbManager.minClickhouseVersion, raised to 26.8 when global.clickhouse.logsTextIndex
-or global.clickhouse.tracesTextIndex is enabled (their text index postprocessors
-need it). Empty disables the check.
+Minimum ClickHouse major.minor db-manager waits for on every shard before migrating.
+Empty disables the check.
 */}}
 {{- define "db-manager.minClickhouseVersion" -}}
-{{- $min := .Values.dbManager.minClickhouseVersion | default "" -}}
-{{- if or (.Values.global.clickhouse.logsTextIndex | default dict).enabled (.Values.global.clickhouse.tracesTextIndex | default dict).enabled -}}
-{{- $logsTextIndexMin := "26.8" -}}
-{{- if or (not $min) (semverCompare (printf "<%s.0" $logsTextIndexMin) (printf "%s.0" $min)) -}}
-{{- $min = $logsTextIndexMin -}}
-{{- end -}}
-{{- end -}}
-{{- $min -}}
+{{- .Values.dbManager.minClickhouseVersion | default "" -}}
 {{- end -}}
 
 {{- define "fleet-manager.url" -}}

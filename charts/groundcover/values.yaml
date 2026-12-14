@@ -302,12 +302,6 @@ global:
       # Must be plain identifiers.
       routerUser: router_reader
       grafanaUser: grafana_reader
-    # Requires ClickHouse >= 26.8.
-    logsTextIndex:
-      enabled: false
-    # Requires ClickHouse >= 26.8.
-    tracesTextIndex:
-      enabled: false
     logsMainMergeTable:
       enabled: true
     tracesMainMergeTable:
@@ -1288,8 +1282,8 @@ dbManager:
     tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
   # Minimum ClickHouse major.minor version required for db-manager to start
   # Set to empty string to disable version checking
-  # Format: "major.minor" (e.g., "25.8")
-  minClickhouseVersion: "25.8"
+  # Format: "major.minor" (e.g., "26.8")
+  minClickhouseVersion: "26.8"
   resources:
     limits:
       memory: 1Gi
