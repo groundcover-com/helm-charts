@@ -87,6 +87,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
+            {{- if eq (include "queue.objectStore.provider" .) "s3" }}
             {{- with $q.objectStore.existingSecret }}
             {{- if .name }}
             # Static credentials for S3-compatible stores without workload
@@ -102,6 +103,7 @@ spec:
                 secretKeyRef:
                   name: {{ .name | quote }}
                   key: {{ .secretKeyKey | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- with $q.env }}

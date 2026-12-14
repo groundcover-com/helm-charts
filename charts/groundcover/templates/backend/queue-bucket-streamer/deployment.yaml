@@ -111,6 +111,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
+            {{- if eq (include "queue-bucket-streamer.objectStore.provider" .) "s3" }}
             {{- with include "queue-bucket-streamer.objectStore.region" . }}
             - name: AWS_REGION
               value: {{ . | quote }}
@@ -127,6 +128,7 @@ spec:
                 secretKeyRef:
                   name: {{ .name | quote }}
                   key: {{ .secretKeyKey | quote }}
+            {{- end }}
             {{- end }}
             {{- end }}
             {{- with $bs.env }}

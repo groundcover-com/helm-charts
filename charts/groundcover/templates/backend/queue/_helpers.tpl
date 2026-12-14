@@ -62,9 +62,7 @@ account (e.g. one whose cloud role already grants PutObject on the bucket).
 {{- end -}}
 
 {{/*
-The queue only implements S3 (and S3-compatible stores), so unlike
-bucket-streamer there is no provider to infer: the bucket follows
-vector.objectStorage.s3Bucket under the same producer guard
+The bucket follows vector.objectStorage.s3Bucket under the same producer guard
 (allowed: true), unless queue.objectStore.bucket names one explicitly.
 */}}
 {{- define "queue.objectStore.bucket" -}}
@@ -75,7 +73,7 @@ vector.objectStorage.s3Bucket under the same producer guard
 {{- else if and $vos.allowed $vos.s3Bucket -}}
 {{- $vos.s3Bucket -}}
 {{- else -}}
-{{- fail "queue: no S3 bucket to write to - set queue.objectStore.bucket, or configure vector.objectStorage with allowed: true and s3Bucket (the queue supports S3 and S3-compatible stores only)" -}}
+{{- fail "queue: no S3 bucket to write to - set queue.objectStore.bucket, or configure vector.objectStorage with allowed: true and s3Bucket" -}}
 {{- end -}}
 {{- end -}}
 
@@ -88,9 +86,19 @@ Helm's `<no value>` sentinel; collapse it to an empty string so callers can guar
 {{- if $region -}}{{- $region -}}{{- end -}}
 {{- end -}}
 
+{{- define "queue.objectStore.provider" -}}
+{{- $provider := .Values.queue.objectStore.provider | default "s3" -}}
+{{- if not (has $provider (list "s3" "gcs")) -}}
+{{- fail (printf "queue.objectStore.provider must be s3 or gcs (got %q)" $provider) -}}
+{{- end -}}
+{{- $provider -}}
+{{- end -}}
+
 {{- define "queue.config" -}}
 {{- $q := .Values.queue -}}
-{{- $store := dict "provider" "s3" "bucket" (include "queue.objectStore.bucket" .) -}}
+{{- $provider := include "queue.objectStore.provider" . -}}
+{{- $store := dict "provider" $provider "bucket" (include "queue.objectStore.bucket" .) -}}
+{{- if eq $provider "s3" }}
 {{- with include "queue.objectStore.region" . }}
 {{- $_ := set $store "region" . }}
 {{- end }}
@@ -99,6 +107,7 @@ Helm's `<no value>` sentinel; collapse it to an empty string so callers can guar
 {{- end }}
 {{- if eq (toString $q.objectStore.pathStyle) "true" }}
 {{- $_ := set $store "path_style" true }}
+{{- end }}
 {{- end }}
 {{- $server := dict "listen_address" (printf ":%s" (include "queue.httpPort" .)) "grpc_listen_address" (printf ":%s" (include "queue.grpcPort" .)) }}
 {{- $generated := dict "server" $server "store" $store }}

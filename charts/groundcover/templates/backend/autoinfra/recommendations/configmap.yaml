@@ -30,7 +30,7 @@ data:
 
   # Empty when fleet-manager is off: recommendations are stored but not published.
   FLEET_MANAGER_URL: {{ if .Values.global.fleetmanager.enabled }}{{ include "fleet-manager.base.url" . | quote }}{{ else }}""{{ end }}
-  RUN_LABEL: "cron"
+  DRY_RUN: {{ .Values.workloadRecommendations.config.dryRun | default false | quote }}
   LOG_LEVEL: {{ .Values.workloadRecommendations.logLevel | quote }}
 
   OTEL_SERVICE_NAME: "autoinfra-recommendations"

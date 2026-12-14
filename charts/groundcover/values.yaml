@@ -1805,18 +1805,21 @@ queue:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: queue
-    tag: "0.0.2"
+    tag: "0.0.3"
     pullPolicy: IfNotPresent
   logLevel: info
   serviceAccount:
     create: true
     name: ""
     # Cloud identity binding, e.g. eks.amazonaws.com/role-arn for a role with
-    # s3:PutObject and s3:ListBucket (readiness probes the bucket) on the bucket.
+    # s3:PutObject and s3:ListBucket (readiness probes the bucket) on the bucket,
+    # or iam.gke.io/gcp-service-account for provider gcs.
     annotations: {}
   objectStore:
+    # s3, or gcs: native GCS under the ServiceAccount's Workload Identity;
+    # region, endpoint, pathStyle and existingSecret unused.
+    provider: s3
     # Empty follows vector.objectStorage.s3Bucket / region (when allowed: true).
-    # S3 and S3-compatible stores only.
     bucket: ""
     region: ""
     # S3-compatible endpoint (MinIO, private S3 endpoint). Empty selects AWS.
@@ -1924,6 +1927,9 @@ queueBucketStreamer:
   objectStore:
     # Empty values follow queue.objectStore (and its vector.objectStorage
     # fallback), so the streamer reads the bucket the queue writes.
+    # s3, or gcs on GCS (as the ClickHouse streamer runs in prod): native reads
+    # under the ServiceAccount's Workload Identity; region, endpoint and key Secret unused.
+    provider: ""
     bucket: ""
     region: ""
     endpoint: ""
@@ -2930,6 +2936,7 @@ autonomousInfrastructure:
     arraysLookbackDays: 14
     discoveryLookbackMinutes: 60
     clusterConcurrency: 4
+    dryRun: false
   logLevel: INFO
   env:
     - name: POLARS_MAX_THREADS
@@ -3005,6 +3012,7 @@ workloadRecommendations:
       - Deployment
       - StatefulSet
       - CronJob
+    dryRun: false
   logLevel: INFO
   env:
     - name: POLARS_MAX_THREADS

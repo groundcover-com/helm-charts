@@ -57,6 +57,14 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
 {{- end -}}
 {{- end -}}
 
+{{- define "queue-bucket-streamer.objectStore.provider" -}}
+{{- $provider := .Values.queueBucketStreamer.objectStore.provider | default (include "queue.objectStore.provider" .) -}}
+{{- if not (has $provider (list "s3" "gcs")) -}}
+{{- fail (printf "queueBucketStreamer.objectStore.provider must be s3 or gcs (got %q)" $provider) -}}
+{{- end -}}
+{{- $provider -}}
+{{- end -}}
+
 {{- define "queue-bucket-streamer.objectStore.region" -}}
 {{- $region := default (include "queue.objectStore.region" .) .Values.queueBucketStreamer.objectStore.region -}}
 {{- if $region -}}{{- $region -}}{{- end -}}
@@ -170,7 +178,9 @@ postgres:
   dsn: postgres://{{ include "postgresql.username" . }}@{{ include "postgresql.base.url" . }}/{{ $bs.postgres.database }}?sslmode={{ $bs.postgres.sslmode }}
   max_conns: {{ $bs.postgres.maxConns }}
 
-{{- $os := dict "provider" "s3" "bucket" (include "queue-bucket-streamer.objectStore.bucket" .) }}
+{{- $provider := include "queue-bucket-streamer.objectStore.provider" . }}
+{{- $os := dict "provider" $provider "bucket" (include "queue-bucket-streamer.objectStore.bucket" .) }}
+{{- if eq $provider "s3" }}
 {{- with include "queue-bucket-streamer.objectStore.region" . }}
 {{- $_ := set $os "region" . }}
 {{- end }}
@@ -179,6 +189,7 @@ postgres:
 {{- end }}
 {{- if eq (toString .Values.queue.objectStore.pathStyle) "true" }}
 {{- $_ := set $os "force_path_style" true }}
+{{- end }}
 {{- end }}
 {{/* object_store tuning merges into the generated block: a second top-level key is a duplicate the parser rejects. */}}
 {{- with $bs.config.object_store }}

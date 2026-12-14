@@ -25,7 +25,7 @@ data:
   DISCOVERY_LOOKBACK_MINUTES: {{ .Values.autonomousInfrastructure.config.discoveryLookbackMinutes | quote }}
   # Clusters in flight at once, sharing the run's ClickHouse client.
   CLUSTER_CONCURRENCY: {{ .Values.autonomousInfrastructure.config.clusterConcurrency | quote }}
-  RUN_LABEL: "cron"
+  DRY_RUN: {{ .Values.autonomousInfrastructure.config.dryRun | default false | quote }}
   LOG_LEVEL: {{ .Values.autonomousInfrastructure.logLevel | quote }}
 
   OTEL_SERVICE_NAME: "autoinfra-algo"
