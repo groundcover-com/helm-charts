@@ -86,13 +86,22 @@ spec:
                     secretKeyRef:
                       name: '{{ include "clickhouse.secretName" . }}'
                       key: '{{ include "clickhouse.secretKey" . }}'
+                {{- if eq (include "telemetry.enabled" . | trim) "true" }}
+                - name: TRACING_APIKEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ include "groundcover.apikeySecretName" . | quote }}
+                      key: {{ include "groundcover.apikeySecretKey" . | quote }}
+                - name: OTEL_EXPORTER_OTLP_TRACES_HEADERS
+                  value: "apikey=$(TRACING_APIKEY)"
+                {{- end }}
                 {{- with .Values.autonomousInfrastructure.env }}
-                {{- /* CLICKHOUSE_PASSWORD comes from the secret above. A container's
+                {{- /* CLICKHOUSE_PASSWORD and the tracing key come from the secrets above. A container's
                        `env` wins over `envFrom` AND over an earlier entry in the same
                        list, so a custom entry of that name would quietly replace the
                        secret reference with a literal. Fail the render instead. */ -}}
                 {{- range . }}
-                {{- if has .name (list "CLICKHOUSE_PASSWORD") }}
+                {{- if has .name (list "CLICKHOUSE_PASSWORD" "TRACING_APIKEY" "OTEL_EXPORTER_OTLP_TRACES_HEADERS") }}
                 {{- fail (printf "autonomousInfrastructure.env: %s is set by the chart and cannot be overridden" .name) }}
                 {{- end }}
                 {{- end }}
