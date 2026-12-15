@@ -426,6 +426,13 @@ data:
       RequestTimeout: {{ .Values.integrationsAgent.exporters.clickhouseQueryLog.requestTimeout }}
       {{- end }}
     {{- end }}
+    {{- if .Values.global.ingestor.enabled }}
+
+    - Type: "otlp_http_profiles"
+      Name: "otlp_http_profiles"
+      TlsSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
+      Url: {{ printf "%s/v1development/profiles" (include "ingestor.otlp.http.url" .) | quote }}
+    {{- end }}
 
 
     {{- if .Values.integrationsAgent.inventory }}
