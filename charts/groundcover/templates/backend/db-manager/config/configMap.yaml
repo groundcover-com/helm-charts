@@ -39,6 +39,7 @@ data:
       logs_main_merge_table: {{ (.Values.global.clickhouse.logsMainMergeTable | default dict).enabled | default false }}
       traces_main_merge_table: {{ (.Values.global.clickhouse.tracesMainMergeTable | default dict).enabled | default false }}
       events_main_merge_table: {{ (.Values.global.clickhouse.eventsMainMergeTable | default dict).enabled | default false }}
+      goals_write_once: {{ include "ai-o11y-service.goalsWriteOnce" . | eq "true" }}
     Incluster: true
     Namespace: {{ .Release.Namespace }}
     DropPartitionInterval: 6h
