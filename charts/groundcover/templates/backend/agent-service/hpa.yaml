@@ -1,0 +1,26 @@
+{{- if eq (include "ai-o11y-inference.autoscaling.enabled" .) "true" }}
+{{- $name := include "ai-o11y-inference.fullname" . }}
+{{- $scaling := .Values.agentService.aiO11yInference.autoscaling }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ $name }}
+    {{- include "groundcover.labels" . | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicas: {{ $scaling.minReplicas }}
+  maxReplicas: {{ max $scaling.minReplicas (default 8 $scaling.maxReplicas) }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $scaling.targetCPUUtilizationPercentage }}
+{{- end }}

@@ -1469,19 +1469,26 @@ agentService:
   enabled: false
   replicas: 2
   aiO11yInference:
-    enabled: false
+    enabled: true
     replicas: 2
-    slots: 16
+    slots: 12
+    runAdmissionTransactionTimeoutSeconds: 6
+    livenessTimeoutSeconds: 6
+    autoscaling:
+      enabled: true
+      minReplicas: 1
+      maxReplicas: 8
+      targetCPUUtilizationPercentage: 35
     pdb:
       enabled: true
       maxUnavailable: 1
     resources:
       requests:
-        cpu: 500m
-        memory: 4Gi
+        cpu: "1"
+        memory: 2Gi
       limits:
-        cpu: 2000m
-        memory: 8Gi
+        cpu: "2"
+        memory: 4Gi
   serviceAccountName: ""  # deprecated: use serviceAccount.name instead
   serviceAccount:
     create: true
@@ -2861,14 +2868,15 @@ aiO11yService:
   additionalAnnotations:
   resizePolicy: []
   startupRetryInterval: 15s
-  conversationWorkers: 2
+  conversationWorkers: 10
   leaseDuration: 30s
   internalGatewayURL: ""
   agentService: {}
   evals:
     planningPage: 100
     modelBatch: 10
-    concurrentRequests: 2
+    workersPerPod: 10
+    concurrentRequests: 48
     providerCalls: 20
   semanticIntelligence:
     settingsCacheTTL: 30s
@@ -2892,19 +2900,31 @@ aiO11yService:
   nodeSelector:
   tolerations: []
   priorityClassName:
-  resources:
-    requests:
-      cpu: 100m
-      memory: 128Mi
-    limits:
-      memory: 512Mi
+  pricingDefaults:
+    postgres:
+      maxConns: 0
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        memory: 512Mi
+  workerDefaults:
+    postgres:
+      maxConns: 8
+    resources:
+      requests:
+        cpu: 500m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
   env: []
   logLevel: 4
   httpPort: 8080
   healthProbePort: 8081
   postgres:
     name: ai_o11y
-    maxConns: 0
     maxConnIdleTime: 0s
   tracing:
     writeTimeout: 5s

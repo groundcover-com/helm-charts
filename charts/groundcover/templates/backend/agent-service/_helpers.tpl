@@ -11,7 +11,14 @@
 {{- end -}}
 
 {{- define "ai-o11y-inference.enabled" -}}
-{{- and (.Values.agentService.enabled | default false) (eq (toString .Values.agentService.aiO11yInference.enabled) "true") -}}
+{{- $ai := .Values.global.aiO11yService -}}
+{{- and .Values.global.backend.enabled $ai.enabled (eq (toString $ai.workerEnabled) "true")
+    .Values.agentService.enabled (eq (toString .Values.agentService.aiO11yInference.enabled) "true") -}}
+{{- end -}}
+
+{{- define "ai-o11y-inference.autoscaling.enabled" -}}
+{{- $scaling := .Values.agentService.aiO11yInference.autoscaling | default dict -}}
+{{- and (eq (include "ai-o11y-inference.enabled" .) "true") (eq (toString $scaling.enabled) "true") -}}
 {{- end -}}
 
 {{- define "agent-service.workloads" -}}

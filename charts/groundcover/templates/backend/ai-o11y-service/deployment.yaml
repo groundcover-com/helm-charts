@@ -1,4 +1,5 @@
 {{- if and .Values.global.backend.enabled .Values.global.aiO11yService.enabled }}
+{{- $sizing := include "ai-o11y-service.sizing" . | fromYaml }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -125,7 +126,7 @@ spec:
           periodSeconds: 15
           failureThreshold: 20
         resources:
-          {{- toYaml .Values.aiO11yService.resources | nindent 10 }}
+          {{- toYaml $sizing.resources | nindent 10 }}
 {{- include "groundcover.containerResizePolicy" (dict "value" .Values.aiO11yService.resizePolicy "path" "aiO11yService.resizePolicy" "kubeVersion" .Capabilities.KubeVersion.GitVersion "indent" 8) }}
         volumeMounts:
         - mountPath: /etc/ai-o11y-service

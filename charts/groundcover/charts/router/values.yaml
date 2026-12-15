@@ -71,7 +71,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.484
+  tag: 1.13.485
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -82,7 +82,7 @@ deployedIngresses:
   ui: true
   grafana: true
   # no-auth only: send frontendDomain/api calls carrying an API key
-  # (Authorization: Bearer gcsa_...) straight to the router, not the auth proxy.
+  # (Authorization: Bearer gcsa_... or gcpt_...) straight to the router, not the auth proxy.
   noAuthApiKey: false
   # no-auth only: send frontendDomain/json/rum straight to the ingestor, not the
   # auth proxy. Needs incloud-ingress enabled (it defines the RUM Kong plugins).

@@ -1,4 +1,5 @@
 {{- if and .Values.global.backend.enabled .Values.global.aiO11yService.enabled }}
+{{- $sizing := include "ai-o11y-service.sizing" . | fromYaml }}
 apiVersion: v1
 kind: ConfigMap
 data:
@@ -56,7 +57,7 @@ data:
       host: {{ tpl .Values.dbManager.db.host . }}
       port: {{ tpl .Values.dbManager.db.port . }}
       name: {{ .Values.aiO11yService.postgres.name | quote }}
-      maxConns: {{ .Values.aiO11yService.postgres.maxConns | default 0 }}
+      maxConns: {{ $sizing.postgres.maxConns }}
       maxConnIdleTime: {{ .Values.aiO11yService.postgres.maxConnIdleTime | default "0s" | quote }}
       admindbname: {{ .Values.dbManager.db.admindbname | quote }}
       user: {{ tpl .Values.dbManager.db.user . }}

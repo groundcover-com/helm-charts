@@ -71,7 +71,7 @@ config:
 
     -- Constants
     local expectedTokenLength = 40
-    local serviceAccountPrefix = "gcsa_"
+    local prefix = string.sub(token, 1, 5)
 
     -- 1. Length Check
     if #token ~= expectedTokenLength then
@@ -79,8 +79,8 @@ config:
     end
 
     -- 2. Prefix Check
-    if not string.match(token, "^" .. serviceAccountPrefix) then
-      return kong.response.exit(400, { message = "Invalid token prefix. Expected '" .. serviceAccountPrefix .. "'" })
+    if prefix ~= "gcsa_" and prefix ~= "gcpt_" then
+      return kong.response.exit(400, { message = "Invalid token prefix" })
     end
 
     -- If all checks pass, the request proceeds

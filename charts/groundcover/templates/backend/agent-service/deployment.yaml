@@ -22,7 +22,9 @@ metadata:
     app: {{ $name }}
     {{- include "groundcover.labels" . | nindent 4 }}
 spec:
+  {{- if not (and $inference (eq (include "ai-o11y-inference.autoscaling.enabled" .) "true")) }}
   replicas: {{ $workload.replicas }}
+  {{- end }}
   selector:
     matchLabels:
       app: {{ $name }}
@@ -321,10 +323,18 @@ spec:
             - name: LLM_MAX_CONCURRENT_CALLS
               value: {{ $workload.slots | quote }}
             {{- end }}
+            {{- $hasAdmissionTimeout := false }}
             {{- range concat ($agentService.env | default list) ($agentService.extraEnv | default list) }}
+            {{- if eq .name "RUN_ADMISSION_TRANSACTION_TIMEOUT_SECONDS" }}
+            {{- $hasAdmissionTimeout = true }}
+            {{- end }}
             {{- if not (and $inference (has .name (list "BACKGROUND_INFERENCE_ONLY" "BACKGROUND_INFERENCE_MAX_CONCURRENT_RUNS" "LLM_MAX_CONCURRENT_CALLS" "OTEL_SERVICE_NAME"))) }}
             {{- toYaml (list .) | nindent 12 }}
             {{- end }}
+            {{- end }}
+            {{- if and $inference $workload.runAdmissionTransactionTimeoutSeconds (not $hasAdmissionTimeout) }}
+            - name: RUN_ADMISSION_TRANSACTION_TIMEOUT_SECONDS
+              value: {{ $workload.runAdmissionTransactionTimeoutSeconds | quote }}
             {{- end }}
           {{- if or $agentService.gcpCredentials $agentService.extraVolumeMounts }}
           volumeMounts:
@@ -357,6 +367,9 @@ spec:
             httpGet:
               path: /livez
               port: 8080
+            {{- if and $inference $workload.livenessTimeoutSeconds }}
+            timeoutSeconds: {{ $workload.livenessTimeoutSeconds }}
+            {{- end }}
             initialDelaySeconds: 10
             periodSeconds: 30
       {{- with $agentService.nodeSelector }}
