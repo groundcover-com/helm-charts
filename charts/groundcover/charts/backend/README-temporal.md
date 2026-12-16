@@ -82,14 +82,14 @@ The secret must contain:
 
 ### Development with Internal PostgreSQL
 
-For development environments using the redeploy script:
+For development environments, deploy with gcdev:
 
 ```bash
-# Simply execute redeploy - the script handles all configuration
-./scripts/deployments/redeploy_groundcover.sh
+# gcdev handles all configuration
+gcdev env deploy --mode=incluster --namespace=groundcover-$USER
 ```
 
-The redeploy script automatically:
+The deploy automatically:
 - Configures temporal to use the internal PostgreSQL
 - Sets up all required environment variables
 - Creates the necessary databases
@@ -100,7 +100,7 @@ To use an external PostgreSQL in dev (e.g., from another namespace):
 
 ```bash
 # Set the external secret name
-TEMPORAL_EXTERNAL_SECRET=your-secret-name ./scripts/deployments/redeploy_groundcover.sh
+TEMPORAL_EXTERNAL_SECRET=your-secret-name gcdev env deploy --mode=incluster --namespace=groundcover-$USER
 ```
 
 The secret must contain `host`, `port`, `username`, and `password` keys.
