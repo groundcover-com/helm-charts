@@ -1616,7 +1616,7 @@ bucketStreamer:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: bucket-streamer
-    tag: "0.0.10"
+    tag: "0.0.12"
     pullPolicy: IfNotPresent
   serviceAccount:
     # A dedicated ServiceAccount is created by default. To run under an existing
@@ -1919,7 +1919,7 @@ queueBucketStreamer:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: bucket-streamer
-    tag: "0.0.10"
+    tag: "0.0.12"
     pullPolicy: IfNotPresent
   serviceAccount:
     create: true
