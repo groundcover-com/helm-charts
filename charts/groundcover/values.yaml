@@ -2720,6 +2720,12 @@ fleetManager:
       cpu: 500m
       memory: 512Mi
   resizePolicy: []
+  lifecycleHooks:
+    preStop:
+      exec:
+        command:
+        - /bin/sleep
+        - "10"
   builtinEnv:
   - name: API_KEY
     valueFrom:

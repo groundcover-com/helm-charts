@@ -138,6 +138,10 @@ spec:
           initialDelaySeconds: 10
           periodSeconds: 15
           failureThreshold: 20
+        {{- if .Values.fleetManager.lifecycleHooks }}
+        lifecycle:
+{{- toYaml .Values.fleetManager.lifecycleHooks | nindent 10 }}
+        {{- end }}
         resources:
 {{- toYaml .Values.fleetManager.resources | nindent 10 }}
 {{- include "groundcover.containerResizePolicy" (dict "value" .Values.fleetManager.resizePolicy "path" "fleetManager.resizePolicy" "kubeVersion" .Capabilities.KubeVersion.GitVersion "indent" 8) }}
