@@ -1,0 +1,60 @@
+{{- $blockedCIDRs := .Values.global.networkPolicies.blockedCIDRs }}
+{{- if $blockedCIDRs }}
+{{- $map := include "networkPolicies.map" . | fromYaml }}
+{{- range $blockedCIDRs }}
+{{- include "networkPolicies.requireCIDR" (dict "path" "blockedCIDRs" "cidr" .) }}
+{{- end }}
+{{- range .Values.global.networkPolicies.allowedDNSCIDRs }}
+{{- include "networkPolicies.requireCIDR" (dict "path" "allowedDNSCIDRs" "cidr" .) }}
+{{- end }}
+{{- $skipWorkloads := .Values.global.networkPolicies.skipWorkloads }}
+{{- range $workload, $_ := $skipWorkloads }}
+{{- if not (hasKey $map.egress $workload) }}
+{{- fail (printf "networkPolicies.skipWorkloads: %q has no policy" $workload) }}
+{{- end }}
+{{- end }}
+{{- range $workload, $policy := $map.egress }}
+{{- if ne (toString (index $skipWorkloads $workload)) "true" }}
+{{- range $policy.block }}
+{{- if ne . "internal" }}
+{{- fail (printf "networkPolicies.egress.%s: unknown block %q" $workload .) }}
+{{- end }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $workload }}-egress
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml (required (printf "networkPolicies.selectors.%s is required" $workload) (index $map.selectors $workload)) | nindent 6 }}
+  policyTypes:
+  - Egress
+  egress:
+  - to:
+    - namespaceSelector: {}
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+    {{- range $.Values.global.networkPolicies.allowedDNSCIDRs }}
+    - ipBlock:
+        cidr: {{ . }}
+    {{- end }}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 169.254.0.0/16
+        {{- toYaml $blockedCIDRs | nindent 8 }}
+{{- end }}
+{{- end }}
+{{- end }}

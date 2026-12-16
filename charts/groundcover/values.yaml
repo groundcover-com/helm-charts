@@ -135,6 +135,10 @@ global:
   frontendDomain: app.groundcover.com
   syntheticsWorker:
     enabled: false
+  networkPolicies:
+    blockedCIDRs: []
+    allowedDNSCIDRs: []
+    skipWorkloads: {}
   bucketStreamer:
     enabled: false
   queue:
@@ -1843,7 +1847,7 @@ queue:
 
   config:
     chunk:
-      max_age: 2s
+      max_age: 250ms
       # queueBucketStreamer cannot split an object, so this alone bounds the
       # decompressed request it sends the ingestor.
       max_compressed_bytes: 102400
