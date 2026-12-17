@@ -71,7 +71,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.508
+  tag: 1.13.509
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -208,6 +208,7 @@ configuration:
     BackfillGracePeriod: 30s
     # Wait between backfill passes.
     BackfillInterval: 5m
+    StopSystemRouteWrites: false
     MigrationsPath: /monitors-v2-migrations
     DB:
       Host: '{{ splitList ":" (include "postgresql.base.url" .) | first }}'
