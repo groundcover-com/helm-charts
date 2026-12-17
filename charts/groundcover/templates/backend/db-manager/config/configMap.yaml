@@ -144,6 +144,9 @@ data:
       {{- if (include "bucket-streamer.enabled" .) }}
       {{- $excludeTables = without $excludeTables "aws_cost_reports_raw_v2" }}
       {{- end }}
+      {{- if and (include "vector.aiWriteOnce.enabled" .) (not (include "vector.aiWriteOnceViaObjectStorage" .)) }}
+      {{- $excludeTables = concat $excludeTables (list "ai_goals_v2" "ai_goal_assignments_v2" "ai_eval_results_goals_v1") }}
+      {{- end }}
       ExcludeTables: {{ $excludeTables | toJson }}
     DictionaryUser:
       Enabled: {{ .Values.global.clickhouse.dictionaryUser.enabled }}

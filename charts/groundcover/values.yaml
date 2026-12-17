@@ -1724,9 +1724,9 @@ bucketStreamer:
   # One drained signal per key, merged over signalDefaults. The key is the
   # signal name unless the entry sets `name`. A map so a single signal can be
   # tuned without restating the rest (`--set bucketStreamer.signals.logs.max_concurrent=32`);
-  # set `enabled: false` on an entry to drop it. prefix and input_table go
-  # through tpl, so the tables follow dbManager.objectStorageDestTables where a
-  # key exists. Signals without extra_shards are pinned to the main shard
+  # set `enabled: false` on an entry to drop it. prefix, input_table and a
+  # string enabled go through tpl, so the tables follow
+  # dbManager.objectStorageDestTables where a key exists. Signals without extra_shards are pinned to the main shard
   # (shard-0).
   signals:
     logs:
@@ -1767,6 +1767,20 @@ bucketStreamer:
     aws_cost_reports:
       prefix: v5/aws_cost_reports_raw_v2/
       input_table: aws_cost_reports_raw_v2
+    ai_goals: &aiWriteOnceSignal
+      enabled: '{{ include "vector.aiWriteOnceViaObjectStorage" . }}'
+      prefix: v5/ai_goals_v2/
+      input_table: ai_goals_v2
+      extra_shards: true
+      max_age: 1s
+    ai_goal_assignments:
+      <<: *aiWriteOnceSignal
+      prefix: v5/ai_goal_assignments_v2/
+      input_table: ai_goal_assignments_v2
+    ai_eval_results_goals:
+      <<: *aiWriteOnceSignal
+      prefix: v5/ai_eval_results_goals_v1/
+      input_table: ai_eval_results_goals_v1
   # Extra environment variables for the streamer container (rendered through tpl).
   env: []
   resources:
@@ -5195,6 +5209,18 @@ vector:
           <<: *vectorAIResultsSink
           inputs: [ai_results_routing.ai_goal_assignments]
           table: ai_goal_assignments_v1_dist
+      aiWriteOnce:
+        clickhouse_ai_goals:
+          <<: *vectorAIResultsSink
+          table: ai_goals_v2_dist
+        clickhouse_ai_goal_assignments:
+          <<: *vectorAIResultsSink
+          inputs: [ai_results_routing.ai_goal_assignments]
+          table: ai_goal_assignments_v2_dist
+        clickhouse_ai_eval_results_goals:
+          <<: *vectorAIResultsSink
+          inputs: [ai_results_routing.ai_eval_results_goals]
+          table: ai_eval_results_goals_v1_dist
       overrideSinks:
       extraSinks:
       metrics:
@@ -5876,6 +5902,32 @@ vector:
               timeout_secs: 5
             healthcheck:
               enabled: false
+        aiWriteOnce:
+          s3_ai_eval_results_goals: &s3AIWriteOnce
+            type: "aws_s3"
+            inputs:
+              - ai_results_routing.ai_eval_results_goals
+            bucket: '{{ .Values.vector.objectStorage.s3Bucket }}'
+            region: '{{ .Values.vector.objectStorage.region }}'
+            key_prefix: "v5/ai_eval_results_goals_v1/"
+            framing:
+              method: newline_delimited
+            encoding:
+              codec: json
+              timestamp_format: rfc3339
+            batch:
+              max_events: 1000
+              timeout_secs: 1
+            healthcheck:
+              enabled: false
+          s3_ai_goals:
+            <<: *s3AIWriteOnce
+            inputs: [ai_results_routing.ai_goals]
+            key_prefix: v5/ai_goals_v2/
+          s3_ai_goal_assignments:
+            <<: *s3AIWriteOnce
+            inputs: [ai_results_routing.ai_goal_assignments]
+            key_prefix: v5/ai_goal_assignments_v2/
       gcs:
         logs:
           gcs_logs:
@@ -6063,6 +6115,32 @@ vector:
               timeout_secs: 5
             healthcheck:
               enabled: false
+        aiWriteOnce:
+          gcs_ai_eval_results_goals: &gcsAIWriteOnce
+            type: gcp_cloud_storage
+            inputs:
+              - ai_results_routing.ai_eval_results_goals
+            key_prefix: v5/ai_eval_results_goals_v1/
+            compression: zstd
+            bucket: '{{ .Values.vector.objectStorage.gcsBucket }}'
+            framing:
+              method: newline_delimited
+            encoding:
+              codec: json
+              timestamp_format: rfc3339
+            batch:
+              max_events: 1000
+              timeout_secs: 1
+            healthcheck:
+              enabled: false
+          gcs_ai_goals:
+            <<: *gcsAIWriteOnce
+            inputs: [ai_results_routing.ai_goals]
+            key_prefix: v5/ai_goals_v2/
+          gcs_ai_goal_assignments:
+            <<: *gcsAIWriteOnce
+            inputs: [ai_results_routing.ai_goal_assignments]
+            key_prefix: v5/ai_goal_assignments_v2/
       azure:
         logs:
           azure_logs:
@@ -6261,6 +6339,33 @@ vector:
               timeout_secs: 5
             healthcheck:
               enabled: false
+        aiWriteOnce:
+          azure_ai_eval_results_goals: &azureAIWriteOnce
+            type: azure_blob
+            inputs:
+              - ai_results_routing.ai_eval_results_goals
+            container_name: '{{ .Values.vector.objectStorage.azureBlobContainer }}'
+            connection_string: '{{ .Values.vector.objectStorage.azureConnectionString }}'
+            blob_prefix: v5/ai_eval_results_goals_v1/
+            compression: zstd
+            framing:
+              method: newline_delimited
+            encoding:
+              codec: json
+              timestamp_format: rfc3339
+            batch:
+              max_events: 1000
+              timeout_secs: 1
+            healthcheck:
+              enabled: false
+          azure_ai_goals:
+            <<: *azureAIWriteOnce
+            inputs: [ai_results_routing.ai_goals]
+            blob_prefix: v5/ai_goals_v2/
+          azure_ai_goal_assignments:
+            <<: *azureAIWriteOnce
+            inputs: [ai_results_routing.ai_goal_assignments]
+            blob_prefix: v5/ai_goal_assignments_v2/
       s3Backups:
         logs:
           s3_logs_backups:

@@ -3,6 +3,9 @@
 {{- $internalIngress := $kong.Values.internalIngress }}
 {{- $name := printf "%s-internal-vector-ai-results" (include "incloud-ingress.fullname" $kong) | trunc 63 | trimSuffix "-" }}
 {{- $paths := list (include "vector.json.tables.write.ai_goals.path" .) (include "vector.json.tables.write.ai_goal_assignments.path" .) }}
+{{- if include "vector.aiWriteOnce.enabled" . }}
+{{- $paths = append $paths (include "vector.json.tables.write.ai_eval_results_goals.path" .) }}
+{{- end }}
 {{- range $route := $internalIngress.routes }}
 {{- if eq $route.name "vector-ai-results" }}
 {{- $name = printf "%s-internal-ai-results" (include "vector.fullname" $) }}

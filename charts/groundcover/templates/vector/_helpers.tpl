@@ -353,6 +353,14 @@ true
 {{- printf "/ingest/v2/json/table/internal/ai_goal_assignments" -}}
 {{- end -}}
 
+{{- define "vector.json.tables.write.ai_eval_results_goals.path" -}}
+{{- printf "/ingest/v2/json/table/internal/ai_eval_results_goals" -}}
+{{- end -}}
+
+{{- define "vector.internalIngress.ai_eval_results_goals.url" -}}
+{{- printf "%s%s" (include "vector.internalIngress.url.base" .) (include "vector.json.tables.write.ai_eval_results_goals.path" .) -}}
+{{- end -}}
+
 {{- define "vector.internalIngress.ai_goals.url" -}}
 {{- printf "%s%s" (include "vector.internalIngress.url.base" .) (include "vector.json.tables.write.ai_goals.path" .) -}}
 {{- end -}}
@@ -364,6 +372,18 @@ true
 {{- define "vector.aiResults.enabled" -}}
 {{- if and .Values.global.backend.enabled .Values.global.aiO11yService.enabled .Values.global.aiO11yService.workerEnabled -}}
 true
+{{- end -}}
+{{- end -}}
+
+{{- define "vector.aiWriteOnce.enabled" -}}
+{{- if and (include "vector.aiResults.enabled" .) (include "ai-o11y-service.goalsWriteOnce" .) -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{- define "vector.aiWriteOnceViaObjectStorage" -}}
+{{- if and (include "vector.aiWriteOnce.enabled" .) (not .Values.vector.customComponents.sinks.overrideSinks) -}}
+{{- include "vector.awsCostReportsViaObjectStorage" . -}}
 {{- end -}}
 {{- end -}}
 
@@ -662,15 +682,19 @@ custom:
     route:
       ai_goals: '%http_server.path == {{ include "vector.json.tables.write.ai_goals.path" . | quote }}'
       ai_goal_assignments: '%http_server.path == {{ include "vector.json.tables.write.ai_goal_assignments.path" . | quote }}'
+{{- if include "vector.aiWriteOnce.enabled" . }}
+      ai_eval_results_goals: '%http_server.path == {{ include "vector.json.tables.write.ai_eval_results_goals.path" . | quote }}'
+{{- end }}
 {{- end }}
 {{- end }}
 {{- end -}}
 
 {{- define "vector.config.sinks.aiResults" -}}
-{{- if include "vector.aiResults.enabled" . -}}
+{{- if and (include "vector.aiResults.enabled" .) (not (include "vector.aiWriteOnceViaObjectStorage" .)) -}}
 {{- $sinks := .Values.vector.customComponents.sinks -}}
 {{- $custom := or $sinks.overrideSinks $sinks.extraSinks (dict) -}}
-{{- range $name, $config := $sinks.aiResults -}}
+{{- $direct := ternary $sinks.aiWriteOnce $sinks.aiResults (eq (include "vector.aiWriteOnce.enabled" .) "true") -}}
+{{- range $name, $config := $direct -}}
 {{- if not (hasKey $custom $name) -}}
 {{- tpl (toYaml (dict $name $config)) $ | nindent 2 }}
 {{- end -}}
@@ -778,6 +802,9 @@ sinks:
 {{- if (include "bucket-streamer.enabled" .) }}
 {{- tpl (toYaml .Values.vector.customComponents.sinks.s3.awsCostReports) $ | nindent 2 }}
 {{- end }}
+{{- if include "vector.aiWriteOnceViaObjectStorage" . }}
+{{- tpl (toYaml .Values.vector.customComponents.sinks.s3.aiWriteOnce) $ | nindent 2 }}
+{{- end }}
 {{- /* Standby duplicate writes: same bucket, but every sink's key_prefix
        gets the standby prefix prepended. The prefix is required non-empty
        so we don't accidentally re-emit to the primary path. Backups are
@@ -794,6 +821,9 @@ sinks:
 {{- if (include "bucket-streamer.enabled" .) }}
 {{- tpl (toYaml .Values.vector.customComponents.sinks.gcs.awsCostReports) $ | nindent 2 }}
 {{- end }}
+{{- if include "vector.aiWriteOnceViaObjectStorage" . }}
+{{- tpl (toYaml .Values.vector.customComponents.sinks.gcs.aiWriteOnce) $ | nindent 2 }}
+{{- end }}
 {{ if and .Values.global.clickhouse.ha.enabled (not (empty .Values.dbManager.standbyCluster.objectStoragePathPrefix)) (not .Values.vector.standbyCluster.disableSinks) }}
 {{- tpl (include "vector.renderStandbySinks" (dict "root" $ "sourceKey" "gcs" "prefixField" "key_prefix")) $ }}
 {{ end }}
@@ -803,6 +833,9 @@ sinks:
 {{- tpl (toYaml .Values.vector.customComponents.sinks.azure.custom) $ | nindent 2 }}
 {{- if (include "bucket-streamer.enabled" .) }}
 {{- tpl (toYaml .Values.vector.customComponents.sinks.azure.awsCostReports) $ | nindent 2 }}
+{{- end }}
+{{- if include "vector.aiWriteOnceViaObjectStorage" . }}
+{{- tpl (toYaml .Values.vector.customComponents.sinks.azure.aiWriteOnce) $ | nindent 2 }}
 {{- end }}
 {{ if and .Values.global.clickhouse.ha.enabled (not (empty .Values.dbManager.standbyCluster.objectStoragePathPrefix)) (not .Values.vector.standbyCluster.disableSinks) }}
 {{- tpl (include "vector.renderStandbySinks" (dict "root" $ "sourceKey" "azure" "prefixField" "blob_prefix")) $ }}
@@ -955,6 +988,14 @@ sink must stay or the rows have nowhere to go.
 {{- end -}}
 {{- if (include "bucket-streamer.enabled" .root) -}}
 {{- range $name, $sink := $source.awsCostReports -}}
+  {{- $copy := deepCopy $sink -}}
+  {{- $orig := trimPrefix "/" (default "" (index $sink $field)) -}}
+  {{- $_ := set $copy $field (printf "%s/%s" $prefix $orig) -}}
+  {{- $_ := set $standbyCustom (printf "%s_standby" $name) $copy -}}
+{{- end -}}
+{{- end -}}
+{{- if include "vector.aiWriteOnceViaObjectStorage" .root -}}
+{{- range $name, $sink := $source.aiWriteOnce -}}
   {{- $copy := deepCopy $sink -}}
   {{- $orig := trimPrefix "/" (default "" (index $sink $field)) -}}
   {{- $_ := set $copy $field (printf "%s/%s" $prefix $orig) -}}

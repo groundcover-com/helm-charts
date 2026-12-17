@@ -26,6 +26,9 @@ data:
     {{- fail "the AI observability worker requires incloud-ingress.enabled or aiO11yService.internalGatewayURL for goal publication" }}
     {{- end }}
     startupRetryInterval: {{ .Values.aiO11yService.startupRetryInterval }}
+    {{- if include "ai-o11y-service.goalsWriteOnce" . }}
+    goalsWriteOnce: true
+    {{- end }}
     clickhouse:
       database: {{ include "clickhouse.database" . }}
       user: {{ include "clickhouse.readerUsername" . }}
@@ -40,9 +43,15 @@ data:
       {{- if $gateway }}
       goalsURL: {{ printf "%s%s" $gateway (include "vector.json.tables.write.ai_goals.path" .) | quote }}
       assignmentsURL: {{ printf "%s%s" $gateway (include "vector.json.tables.write.ai_goal_assignments.path" .) | quote }}
+      {{- if include "ai-o11y-service.goalsWriteOnce" . }}
+      evalResultsURL: {{ printf "%s%s" $gateway (include "vector.json.tables.write.ai_eval_results_goals.path" .) | quote }}
+      {{- end }}
       {{- else }}
       goalsURL: {{ include "vector.internalIngress.ai_goals.url" . | quote }}
       assignmentsURL: {{ include "vector.internalIngress.ai_goal_assignments.url" . | quote }}
+      {{- if include "ai-o11y-service.goalsWriteOnce" . }}
+      evalResultsURL: {{ include "vector.internalIngress.ai_eval_results_goals.url" . | quote }}
+      {{- end }}
       {{- end }}
     {{- with .Values.aiO11yService.agentService }}
     agentService: {{ toYaml . | nindent 6 }}

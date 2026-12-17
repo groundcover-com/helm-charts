@@ -36,6 +36,9 @@ data:
     {{- end }}
     {{- if and .Values.global.backend.enabled .Values.global.aiO11yService.enabled .Values.global.aiO11yService.workerEnabled }}
     {{- $features = append $features "semantic-intelligence" }}
+    {{- if include "ai-o11y-service.goalsWriteOnce" . }}
+    {{- $features = append $features "goals-write-once" }}
+    {{- end }}
     {{- end }}
     {{- if and .Values.global.backend.enabled .Values.global.autonomousInfrastructure.enabled }}
     {{- $features = append $features "autonomous_infrastructure" }}

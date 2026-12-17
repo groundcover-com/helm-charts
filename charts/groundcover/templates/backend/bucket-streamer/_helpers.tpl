@@ -247,7 +247,7 @@ gzip and fail every batch with ZLIB_INFLATE_FAILED. */}}
 {{- if $signal }}
 {{- $enabled := dig "enabled" true $signal }}
 {{- if kindIs "string" $enabled }}
-{{- $enabled = not (has (lower $enabled) (list "" "false" "0")) }}
+{{- $enabled = not (has (lower (tpl $enabled $)) (list "" "false" "0")) }}
 {{- end }}
 {{- if $enabled }}
 {{- $s := mergeOverwrite (deepCopy ($bs.signalDefaults | default dict)) (deepCopy $signal) }}
