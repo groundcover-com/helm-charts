@@ -4252,6 +4252,10 @@ clickhouse: &primary
 
 clickhouse-standby:
   <<: *primary
+  pdb:
+    create: true
+    shared: true
+    maxUnavailable: 1
   serviceAccount:
     create: false
   podLabels:

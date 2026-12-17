@@ -391,6 +391,7 @@ The [Bitnami ClickHouse](https://github.com/bitnami/containers/tree/main/bitnami
 | `sidecars`                      | Add additional sidecar containers to the ClickHouse pod(s)                                                                                     | `[]`                    |
 | `initContainers`                | Add additional init containers to the ClickHouse pod(s)                                                                                        | `[]`                    |
 | `pdb.create`                    | Enable/disable a Pod Disruption Budget creation                                                                                                | `true`                  |
+| `pdb.shared`                    | Render one PDB that selects the pods of every shard instead of one PDB for each shard                                                          | `false`                 |
 | `pdb.minAvailable`              | Minimum number/percentage of pods that should remain scheduled                                                                                 | `""`                    |
 | `pdb.maxUnavailable`            | Maximum number/percentage of pods that may be made unavailable. Defaults to `1` if both `pdb.minAvailable` and `pdb.maxUnavailable` are empty. | `""`                    |
 | `tls.enabled`                   | Enable TLS traffic support                                                                                                                     | `false`                 |

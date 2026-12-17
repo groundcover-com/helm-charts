@@ -4,16 +4,19 @@ SPDX-License-Identifier: APACHE-2.0
 */}}
 
 {{- if .Values.pdb.create }}
-{{- $shards := .Values.shards | int }}
-{{- range $i, $e := until $shards }}
+{{- $isShared := .Values.pdb.shared | default false }}
+{{- $pdbCount := ternary 1 (.Values.shards | int) $isShared }}
+{{- range $i, $e := until ($pdbCount | int) }}
 apiVersion: {{ include "common.capabilities.policy.apiVersion" $ }}
 kind: PodDisruptionBudget
 metadata:
-  name: {{ printf "%s-shard%d" (include "common.names.fullname" $ ) $i }}
+  name: {{ ternary (include "common.names.fullname" $) (printf "%s-shard%d" (include "common.names.fullname" $) $i) $isShared }}
   namespace: {{ include "common.names.namespace" $ | quote }}
   labels: {{- include "common.labels.standard" ( dict "customLabels" $.Values.commonLabels "context" $ ) | nindent 4 }}
     app.kubernetes.io/component: clickhouse
+    {{- if not $isShared }}
     shard: {{ $i | quote }}
+    {{- end }}
   {{- if $.Values.commonAnnotations }}
   annotations: {{- include "common.tplvalues.render" ( dict "value" $.Values.commonAnnotations "context" $ ) | nindent 4 }}
   {{- end }}
@@ -28,7 +31,9 @@ spec:
   selector:
     matchLabels: {{- include "common.labels.matchLabels" ( dict "customLabels" $podLabels "context" $ ) | nindent 6 }}
       app.kubernetes.io/component: clickhouse
+      {{- if not $isShared }}
       shard: {{ $i | quote }}
+      {{- end }}
 ---
 {{- end }}
 {{- end }}
