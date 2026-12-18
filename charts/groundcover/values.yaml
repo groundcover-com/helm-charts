@@ -139,6 +139,8 @@ global:
     blockedCIDRs: []
     allowedDNSCIDRs: []
     skipWorkloads: {}
+    ranges: {}
+    except: {}
   bucketStreamer:
     enabled: false
   queue:
