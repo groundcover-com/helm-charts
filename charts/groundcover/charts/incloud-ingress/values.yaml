@@ -29,7 +29,7 @@ kong:
             type: Utilization
             averageUtilization: 75
   image:
-    tag: 3.9.4-mini-20261119-1
+    tag: 3.9.5-mini-20261218-1
     repository: public.ecr.aws/groundcovercom/kong
   ingressController:
     image:
@@ -148,7 +148,7 @@ internalIngress:
       prometheus.io/port: "8100"
     replicaCount: 2
     image:
-      tag: 3.9.4-mini-20261119-1
+      tag: 3.9.5-mini-20261218-1
       repository: public.ecr.aws/groundcovercom/kong
     strategy:
       rollingUpdate:
