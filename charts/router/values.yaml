@@ -71,7 +71,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.515
+  tag: 1.13.516
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -320,7 +320,7 @@ kong-crds:
 kong:
   replicaCount: 1
   image:
-    tag: 3.9.4-mini-20261119-1
+    tag: 3.9.5-mini-20261218-1
     repository: public.ecr.aws/groundcovercom/kong
   admin:
     enabled: true
