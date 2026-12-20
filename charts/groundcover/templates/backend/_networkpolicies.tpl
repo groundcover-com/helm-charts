@@ -62,6 +62,8 @@ selectors:
     app: queue
   queue-bucket-streamer:
     app: queue-bucket-streamer
+  router:
+    app.kubernetes.io/name: router
   sensor:
     app.kubernetes.io/name: sensor
   synthetics-worker:
@@ -90,6 +92,9 @@ egress:
     - investigation-service
     - postgres
     - postgresql
+    {{- if .Values.router.enabled }}
+    - router
+    {{- end }}
     - sensor
     - temporal
   ai-o11y-inference:
@@ -156,6 +161,9 @@ egress:
     - metrics-ingester
     - postgres
     - postgresql
+    {{- if .Values.router.enabled }}
+    - router
+    {{- end }}
     - sensor
     - temporal
   db-manager:
@@ -248,6 +256,9 @@ egress:
     - monitors-service
     - portal
     - queue
+    {{- if .Values.router.enabled }}
+    - router
+    {{- end }}
     - vector
   kong-internal:
     block:
@@ -326,6 +337,9 @@ egress:
     - metrics-ingester
     - monitors-manager
     - monitors-service
+    {{- if .Values.router.enabled }}
+    - router
+    {{- end }}
     - sensor
     - victoria-metrics
     - vmauth
