@@ -178,9 +178,9 @@ keep:
   deleteSecretJob:
     image:
       repository: 'public.ecr.aws/groundcovercom/tools' 
-      tag: '20261116'
+      tag: 'latest'
   dedupInitJob:
-    image: 'us-docker.pkg.dev/groundcovercom/repo/library/alpine:3.22'
+    image: 'public.ecr.aws/groundcovercom/tools:latest'
   backend:
     provisionedProviders:
       victoriametrics:
@@ -334,12 +334,12 @@ victoria-metrics-distributed:
       enabled: false
   availabilityZones: []
   pvcAnnotationsJob:
-    image: "{{ .Values.global.origin.registry }}/tools:20261116"
+    image: "{{ .Values.global.origin.registry }}/tools:latest"
     vmstorage:
       enabled: false
       annotations:
   pvcResizeJob:
-    image: "{{ .Values.global.origin.registry }}/tools:20261116"
+    image: "{{ .Values.global.origin.registry }}/tools:latest"
     vmselect:
       enabled: false
   common:
@@ -531,4 +531,4 @@ cloudnative-pg:
 cnpg-crds:
   image:
     repository: 'public.ecr.aws/groundcovercom/tools'
-    tag: '20261116'
+    tag: 'latest'

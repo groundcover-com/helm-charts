@@ -422,7 +422,7 @@ global:
       image:
         registry: "public.ecr.aws/groundcovercom"
         repository: tools
-        tag: "20261116"
+        tag: "latest"
     auth:
       database: "postgres"  # Default admin database for connections (use "defaultdb" for Akamai)
 
@@ -586,7 +586,7 @@ statefulset-modifier:
   sizePatches: true
   image:
     repository: '{{ .Values.global.origin.registry }}/tools' 
-    tag: '20261116'
+    tag: 'latest'
 
 agent:
   # Set to false to disable the automatic injection of service environment variables
@@ -6500,7 +6500,7 @@ metricsIngester:
 curl: &curlImage
   image:
     repository: '{{ .Values.global.origin.registry }}/tools'
-    tag: '20261116'
+    tag: 'latest'
 
 metrics-ingester:
   # Set to false to disable the automatic injection of service environment variables

@@ -19,7 +19,7 @@ global:
       image:
         registry: "public.ecr.aws/groundcovercom"
         repository: tools
-        tag: "20261116"
+        tag: "latest"
     auth:
       existingSecret: ""
       secretKeys:
@@ -71,11 +71,11 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.526
+  tag: 1.13.527
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
-    tag: '20261116'
+    tag: 'latest'
 serviceAccount:
   annotations:
 deployedIngresses:
@@ -316,7 +316,7 @@ kong-crds:
   upgradeCRDs: true
   image:
     repository: 'public.ecr.aws/groundcovercom/tools'
-    tag: '20261116'
+    tag: 'latest'
 kong:
   replicaCount: 1
   image:

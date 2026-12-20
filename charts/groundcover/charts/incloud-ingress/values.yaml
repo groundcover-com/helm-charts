@@ -5,7 +5,7 @@ kong-crds:
   upgradeCRDs: true
   image:
     repository: 'public.ecr.aws/groundcovercom/tools' 
-    tag: '20261116'
+    tag: 'latest'
 
 kong:
   replicaCount: 2
@@ -115,7 +115,7 @@ cert-manager-crds:
   upgradeCRDs: true
   image:
     repository: public.ecr.aws/groundcovercom/tools
-    tag: "20261116"
+    tag: "latest"
 
 # Internal ingress configuration for routing to cluster-internal services
 internalIngress:
