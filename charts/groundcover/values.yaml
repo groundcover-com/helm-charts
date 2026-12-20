@@ -3774,6 +3774,12 @@ commHub:
     # production.
     enabled: true
     allowInsecureURLs: false
+    # Private destination ranges (RFC 1918 or IPv6 ULA) trusted by this deployment
+    # for custom MCP requests and MCP OAuth. Prefer individual addresses.
+    # Invalid entries are skipped with a warning.
+    # If NetworkPolicy blocks a destination range, define a named range under
+    # global.networkPolicies.ranges and add its name to global.networkPolicies.except.comm-hub.
+    allowedPrivateCIDRs: []
     proxyTimeout: "30s"
     # OAuth 2.1 auth mode (discovery/DCR/PKCE/refresh) for MCP connectors.
     # oauthDiscoveryTimeout is the per-call timeout for the shared OAuth HTTP
