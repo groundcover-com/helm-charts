@@ -60,7 +60,7 @@ priorityClassName: {{ .Values.monitorsService.priorityClassName }}
 {{- end -}}
 
 {{- define "monitors-service.waitForSchemaInitContainer" -}}
-{{- $monitorsSchemaVersion := 2 -}}
+{{- $monitorsSchemaVersion := 3 -}}
 - name: wait-for-monitors-schema
   image: {{ include "postgresql.initContainers.image" . }}
   env:
