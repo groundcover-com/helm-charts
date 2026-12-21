@@ -3167,6 +3167,22 @@ k8sWatcher:
       enabled: true
     verticalPodAutoscaler:
       enabled: false
+    role:
+      enabled: true
+    roleBinding:
+      enabled: true
+    clusterRole:
+      enabled: true
+    clusterRoleBinding:
+      enabled: true
+    serviceAccount:
+      enabled: true
+    networkPolicy:
+      enabled: true
+    podDisruptionBudget:
+      enabled: true
+    namespace:
+      enabled: false
     crd:
       enabled: true
       # Periodic CRD relist interval for Kubernetes entity collection.

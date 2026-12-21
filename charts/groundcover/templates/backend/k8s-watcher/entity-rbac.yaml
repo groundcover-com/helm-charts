@@ -1,0 +1,45 @@
+{{- if .Values.global.agent.enabled }}
+{{- $kinds := list
+  (dict "kind" "role"                "group" "rbac.authorization.k8s.io" "resource" "roles")
+  (dict "kind" "roleBinding"         "group" "rbac.authorization.k8s.io" "resource" "rolebindings")
+  (dict "kind" "clusterRole"         "group" "rbac.authorization.k8s.io" "resource" "clusterroles")
+  (dict "kind" "clusterRoleBinding"  "group" "rbac.authorization.k8s.io" "resource" "clusterrolebindings")
+  (dict "kind" "serviceAccount"      "group" ""                          "resource" "serviceaccounts")
+  (dict "kind" "networkPolicy"       "group" "networking.k8s.io"         "resource" "networkpolicies")
+  (dict "kind" "podDisruptionBudget" "group" "policy"                    "resource" "poddisruptionbudgets")
+}}
+{{- $enabled := list }}
+{{- range $kind := $kinds }}
+  {{- if include "k8s-watcher.entityEnabled" (dict "watch" $.Values.k8sWatcher.watch "kind" $kind.kind) }}
+    {{- $enabled = append $enabled $kind }}
+  {{- end }}
+{{- end }}
+{{- if $enabled }}
+{{- $name := printf "%s-k8s-watcher-entities" (include "groundcover.fullname" .) }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ $name }}
+  {{- include "k8s-watcher.entityRbacMetadata" . | nindent 2 }}
+rules:
+{{- range $rule := $enabled }}
+  - apiGroups: [{{ $rule.group | quote }}]
+    resources: [{{ $rule.resource | quote }}]
+    verbs: ["list", "watch"]
+{{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $name }}
+  {{- include "k8s-watcher.entityRbacMetadata" . | nindent 2 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "k8s-watcher.serviceAccountName" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}
+{{- end }}
