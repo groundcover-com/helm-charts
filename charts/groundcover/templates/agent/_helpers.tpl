@@ -2,6 +2,13 @@
     {{- printf "%s-sensor" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
 
+{{- define "sensor.ottlIdentityKeySecretName" -}}
+    {{- $key := .Values.agent.ottlIdentityKey | default dict -}}
+    {{- if eq (toString $key.enabled) "true" -}}
+        {{- default (printf "%s-sensor-ottl-identity" .Release.Name) $key.existingSecret -}}
+    {{- end -}}
+{{- end -}}
+
 {{- define "sensorDaemonSet.fullname" -}}
     {{- if .Values.agent.randomSuffixName -}}
         {{- printf "%s-%s" (include "sensor.fullname" . | trunc 58 ) (randAlphaNum 4 | lower) -}}

@@ -1,5 +1,6 @@
 {{ if .Values.global.agent.enabled }}
 {{- include "sensor.profiles.validate" . -}}
+{{- $identityKeySecret := include "sensor.ottlIdentityKeySecretName" . -}}
 {{- range $profile := (.Values.agent.extraSensorProfiles | default (list (dict "name" ""))) }}
 {{- with $ }}
 {{- $out := dict -}}
@@ -196,7 +197,7 @@ spec:
             {{- end }}
             {{- with $sensorValues.builtinEnv }}
               {{ tpl (toYaml .) $ | nindent 12 }}
-            {{- end }}                              
+            {{- end }}
           envFrom:
             - secretRef:
                 name: {{include "groundcover.config.secretName" .}}
@@ -285,6 +286,11 @@ spec:
 {{- if .Values.fleetClientConfig.mtlsSecretName }}
             - mountPath: /etc/fleet-mtls-certs
               name: fleet-mtls-certs
+              readOnly: true
+{{- end }}
+{{- if $identityKeySecret }}
+            - name: ottl-identity
+              mountPath: /var/run/secrets/groundcover/ottl-identity
               readOnly: true
 {{- end }}
 {{- with .Values.agent.extraVolumeMounts }}
@@ -378,6 +384,16 @@ spec:
         - name: fleet-mtls-certs
           secret:
             secretName: {{ .Values.fleetClientConfig.mtlsSecretName }}
+{{- end }}
+{{- if $identityKeySecret }}
+        - name: ottl-identity
+          secret:
+            secretName: {{ $identityKeySecret | quote }}
+            optional: true
+            defaultMode: 0400
+            items:
+              - key: key
+                path: key
 {{- end }}
 {{- with .Values.agent.extraVolumes }}
         {{- toYaml . | nindent 8 }}

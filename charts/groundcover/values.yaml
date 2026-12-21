@@ -604,6 +604,9 @@ agent:
   listenAddress: "0.0.0.0"
   imagePullPolicy:
   randomSuffixName: false
+  ottlIdentityKey:
+    enabled: false
+    existingSecret: ""
   additionalLabels:
   podLabels:
   additionalAnnotations:

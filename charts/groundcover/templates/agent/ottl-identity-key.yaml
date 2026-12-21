@@ -1,0 +1,20 @@
+{{- $name := include "sensor.ottlIdentityKeySecretName" . }}
+{{- if and .Values.global.agent.enabled $name (not .Values.agent.ottlIdentityKey.existingSecret) }}
+{{- $secret := lookup "v1" "Secret" .Release.Namespace $name }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "groundcover.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: "keep"
+type: Opaque
+data:
+  {{- if and $secret (get ($secret.data | default dict) "key") }}
+  key: {{ $secret.data.key | quote }}
+  {{- else }}
+  key: {{ randBytes 32 | b64enc | quote }}
+  {{- end }}
+{{- end }}
