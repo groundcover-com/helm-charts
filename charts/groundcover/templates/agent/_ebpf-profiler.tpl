@@ -101,6 +101,11 @@ true
   {{- if or (lt $intervalNanos 1000000000) (gt $intervalNanos 60000000000) -}}
     {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.reportInterval must be a duration from 1s to 1m, such as 5s" -}}
   {{- end -}}
+  {{- $minAge := dig "minProcessAge" "5s" $profiler | toString -}}
+  {{- $validAge := regexMatch "^(0|([0-9]+(\\.[0-9]*)?(ns|us|µs|ms|s|m|h))+)$" $minAge -}}
+  {{- if or (not $validAge) (gt ((mustDateModify $minAge $epoch).Sub $epoch).Nanoseconds 3600000000000) -}}
+    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.minProcessAge must be a duration from 0s to 1h, such as 5s" -}}
+  {{- end -}}
 - name: ebpf-profiler
   image: {{ tpl $profiler.image.repository $root }}:{{ tpl $profiler.image.tag $root }}
   imagePullPolicy: {{ default "Always" $root.Values.agent.imagePullPolicy }}
@@ -109,6 +114,8 @@ true
       value: {{ $profiler.samplesPerSecond | quote }}
     - name: GC_EBPF_PROFILER_REPORT_INTERVAL
       value: {{ $profiler.reportInterval | quote }}
+    - name: GC_EBPF_PROFILER_MIN_PROCESS_AGE
+      value: {{ $minAge | quote }}
     - name: GC_EBPF_PROFILER_OTLP_ENDPOINT
       value: {{ printf "127.0.0.1:%d" $grpcPort | quote }}
     - name: GC_EBPF_PROFILER_CONTROL_SOCKET

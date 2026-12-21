@@ -786,6 +786,7 @@ agent:
             tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
           samplesPerSecond: 19
           reportInterval: 5s
+          minProcessAge: 5s
           resources:
             requests:
               cpu: 10m

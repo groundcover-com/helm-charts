@@ -179,16 +179,27 @@ config:
   - |
     local credential = kong.client.get_credential()
     local allow_remote_config = false
+    local scope = {}
 
-    for _, tag in ipairs(credential.tags or {}) do
+    for _, tag in ipairs(credential and credential.tags or {}) do
       if tag == 'remoteConfig:true' then
         allow_remote_config = true
-        break
+      end
+
+      local key, value = string.match(tag, '^(%a+):(.*)$')
+      if key == 'cluster' or key == 'env' then
+        scope[#scope + 1] = key .. '=' .. value
       end
     end
 
-    if not allow_remote_config then return
-    kong.response.exit(403, "No read permissions") end
+    if not allow_remote_config then
+      return kong.response.exit(403, "No read permissions")
+    end
+
+    kong.service.request.clear_header('X-Groundcover-Key-Scope')
+    if #scope > 0 then
+      kong.service.request.set_header('X-Groundcover-Key-Scope', table.concat(scope, '&'))
+    end
 plugin: post-function
 ---
 {{- if .Values.global.ingress.restrictRumIngestionKey }}
