@@ -35,8 +35,6 @@ rules:
   resources:
   - secrets
   verbs:
-  - list
-  - watch
   - get
   {{- $resourceNames := list }}
   {{- if .Values.integrationsAgent.targets }}
