@@ -38,6 +38,7 @@ data:
     {{- $features = append $features "semantic-intelligence" }}
     {{- if include "ai-o11y-service.goalsWriteOnce" . }}
     {{- $features = append $features "goals-write-once" }}
+    {{- $features = append $features "ai-observability-sampling" }}
     {{- end }}
     {{- end }}
     {{- if and .Values.global.backend.enabled .Values.global.autonomousInfrastructure.enabled }}
