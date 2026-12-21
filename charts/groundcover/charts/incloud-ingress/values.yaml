@@ -100,6 +100,10 @@ profileIngestion:
 queueIngestion:
   enabled: false
   rum: true
+  sensor:
+    logs: false
+    traces: false
+    custom: false
 
 cert-manager:
   enabled: false

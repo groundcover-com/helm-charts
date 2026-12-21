@@ -145,6 +145,8 @@ global:
     enabled: false
   queue:
     enabled: false
+  queueVectorcompat:
+    enabled: false
   # AutoInfra: its workers, autoinfra-config, and the auto_infra_config database db-manager creates.
   autonomousInfrastructure:
     enabled: false
@@ -1016,6 +1018,7 @@ agent:
             - "client_token"
             - "secret_id"
             - "password"
+            - "apikey"
             - "private_key"
             - "access_token"
             - "refresh_token"
@@ -1878,6 +1881,7 @@ queue:
       pprof: false
   # Extra environment variables for the queue container (rendered through tpl).
   env: []
+  envFrom: []
   resources:
     # Memory admission sizes the request buffers and chunk pipeline from the
     # cgroup limit, so requests equal limits to avoid surprise evictions.
@@ -1920,6 +1924,42 @@ queue:
   tolerations: []
   affinity: {}
   topologySpreadConstraints: []
+
+queueVectorcompat:
+  replicaCount: 2
+  image:
+    registry: public.ecr.aws/groundcovercom
+    repository: queue
+    tag: "0.0.5"
+    pullPolicy: IfNotPresent
+  serviceAccount:
+    create: true
+    name: ""
+    annotations: {}
+  objectStore:
+    cloud: ""
+  config:
+    pipelines:
+      logs_max_age: 12h
+      memory_ceiling_bytes: 1073741824
+    shutdown:
+      drain_timeout: 30s
+  env: []
+  envFrom: []
+  resources:
+    requests:
+      cpu: "1"
+      memory: 2Gi
+    limits:
+      memory: 2Gi
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "9598"
+    prometheus.io/path: /metrics
+  priorityClassName: ""
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 # queue-bucket-streamer drains the queue's objects (zstd OTLP protobuf under
 # logs/v1/ and traces/v1/ in the queue bucket) into the ingestor as regular

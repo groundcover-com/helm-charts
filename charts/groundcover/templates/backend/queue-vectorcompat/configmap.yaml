@@ -1,0 +1,12 @@
+{{- if eq (include "queue-vectorcompat.enabled" .) "true" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "queue-vectorcompat.configMapName" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "queue-vectorcompat.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+{{ include "queue-vectorcompat.config" . | indent 4 }}
+{{- end }}

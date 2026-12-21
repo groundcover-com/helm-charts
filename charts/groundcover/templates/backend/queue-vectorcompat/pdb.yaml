@@ -1,0 +1,14 @@
+{{- if eq (include "queue-vectorcompat.enabled" .) "true" }}
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ include "queue-vectorcompat.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "queue-vectorcompat.labels" . | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "queue-vectorcompat.selectorLabels" . | nindent 6 }}
+{{- end }}

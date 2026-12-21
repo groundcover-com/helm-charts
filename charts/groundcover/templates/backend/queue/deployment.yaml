@@ -109,6 +109,10 @@ spec:
             {{- with $q.env }}
             {{- tpl (toYaml .) $ | nindent 12 }}
             {{- end }}
+          {{- with $q.envFrom }}
+          envFrom:
+            {{- tpl (toYaml .) $ | nindent 12 }}
+          {{- end }}
           ports:
             - name: http
               containerPort: {{ include "queue.httpPort" . }}

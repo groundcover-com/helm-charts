@@ -1,0 +1,28 @@
+{{- if eq (include "queue-vectorcompat.enabled" .) "true" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "queue-vectorcompat.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+  labels:
+    {{- include "queue-vectorcompat.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: logs
+      port: {{ include "vector.cluster.otlp.http.logs.port" . | int }}
+      protocol: TCP
+      targetPort: logs
+    - name: traces
+      port: {{ include "vector.cluster.otlp.http.traces.port" . | int }}
+      protocol: TCP
+      targetPort: traces
+    - name: custom
+      port: {{ include "vector.cluster.otlp.http.custom.port" . | int }}
+      protocol: TCP
+      targetPort: custom
+  selector:
+    {{- include "queue-vectorcompat.selectorLabels" . | nindent 4 }}
+{{- end }}

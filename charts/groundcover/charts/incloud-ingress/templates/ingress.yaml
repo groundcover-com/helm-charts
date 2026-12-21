@@ -13,6 +13,10 @@
 {{- if and .Values.queueIngestion.enabled (not (include "queue.enabled" .)) -}}
   {{- fail "incloud-ingress.queueIngestion.enabled requires global.queue.enabled and global.backend.enabled" -}}
 {{- end -}}
+{{- $sensor := .Values.queueIngestion.sensor -}}
+{{- if and (or $sensor.logs $sensor.traces $sensor.custom) (not (include "queue-vectorcompat.enabled" .)) -}}
+  {{- fail "incloud-ingress.queueIngestion.sensor.* requires global.queueVectorcompat.enabled and global.backend.enabled" -}}
+{{- end -}}
 {{- $queueIngestion := .Values.queueIngestion.enabled -}}
 {{- $rumToQueue := and $queueIngestion .Values.queueIngestion.rum -}}
 apiVersion: networking.k8s.io/v1
@@ -242,7 +246,7 @@ spec:
             pathType: Exact
             backend:
               service:
-                name: {{ include "vector.fullname" . }}
+                name: {{ .Values.queueIngestion.sensor.traces | ternary (include "queue-vectorcompat.fullname" .) (include "vector.fullname" .) }}
                 port:
                   number: {{ (include "vector.cluster.otlp.http.traces.port" .) | int }}
 
@@ -252,7 +256,7 @@ spec:
             pathType: Exact
             backend:
               service:
-                name: {{ include "vector.fullname" . }}
+                name: {{ .Values.queueIngestion.sensor.logs | ternary (include "queue-vectorcompat.fullname" .) (include "vector.fullname" .) }}
                 port:
                   number: {{ (include "vector.cluster.otlp.http.logs.port" .) | int }}
 
@@ -262,7 +266,7 @@ spec:
             pathType: Exact
             backend:
               service:
-                name: {{ include "vector.fullname" . }}
+                name: {{ .Values.queueIngestion.sensor.custom | ternary (include "queue-vectorcompat.fullname" .) (include "vector.fullname" .) }}
                 port:
                   number: {{ (include "vector.cluster.otlp.http.custom.port" .) | int }}
 

@@ -1,0 +1,107 @@
+{{- if eq (include "queue-vectorcompat.enabled" .) "true" }}
+{{- $q := .Values.queueVectorcompat }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "queue-vectorcompat.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+  labels:
+    {{- include "queue-vectorcompat.labels" . | nindent 4 }}
+spec:
+  replicas: {{ $q.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "queue-vectorcompat.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+        checksum/config: {{ include (print $.Template.BasePath "/backend/queue-vectorcompat/configmap.yaml") . | sha256sum }}
+        {{- with $q.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "queue-vectorcompat.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "queue-vectorcompat.serviceAccountName" . }}
+      terminationGracePeriodSeconds: 45
+      imagePullSecrets: {{ include "imagePullSecrets" . }}
+      {{- with $q.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      {{- with $q.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $q.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $q.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: queue-vectorcompat
+          image: {{ include "queue-vectorcompat.image" . }}
+          imagePullPolicy: {{ $q.image.pullPolicy }}
+          command:
+            - /vectorcompat
+            - -config
+            - /etc/vectorcompat/config.yaml
+          env:
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            {{- with $q.env }}
+            {{- tpl (toYaml .) $ | nindent 12 }}
+            {{- end }}
+          {{- with $q.envFrom }}
+          envFrom:
+            {{- tpl (toYaml .) $ | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: logs
+              containerPort: {{ include "vector.cluster.otlp.http.logs.port" . | int }}
+              protocol: TCP
+            - name: traces
+              containerPort: {{ include "vector.cluster.otlp.http.traces.port" . | int }}
+              protocol: TCP
+            - name: custom
+              containerPort: {{ include "vector.cluster.otlp.http.custom.port" . | int }}
+              protocol: TCP
+            - name: health
+              containerPort: {{ include "queue-vectorcompat.healthPort" . }}
+              protocol: TCP
+            - name: metrics
+              containerPort: {{ include "queue-vectorcompat.metricsPort" . }}
+              protocol: TCP
+          {{- if semverCompare ">=1.30.0-0" .Capabilities.KubeVersion.GitVersion }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          {{- end }}
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            periodSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: health
+            periodSeconds: 2
+          resources:
+            {{- toYaml $q.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/vectorcompat
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "queue-vectorcompat.configMapName" . }}
+{{- end }}
