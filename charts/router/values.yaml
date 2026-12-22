@@ -71,7 +71,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.541
+  tag: 1.13.542
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -141,14 +141,14 @@ configuration:
     TenantURL: "https://auth.groundcover.com/"
     JWKSPath: ".well-known/jwks.json"
     MCPOAuthClientId: "groundcover-mcp-client-id"
-    # Default https redirect hosts the MCP OAuth proxy accepts (loopback http and
-    # native schemes are always allowed). Override per-environment to add a host.
-    # An entry is an exact host, or a *.domain wildcard covering that domain and
-    # its subdomains.
     MCPOAuthAllowedRedirectHosts:
       - "claude.ai"
       - "vscode.dev"
       - "www.cursor.com"
+    MCPOAuthAllowedNativeRedirectURIs:
+      - "cursor://anysphere.cursor-mcp/oauth/callback"
+      - "cursor://anysphere.cursor-retrieval/oauth/user-groundcover/callback"
+      - "claude://claude.ai/mcp-auth-callback/sdk"
     # Google as the MCP OAuth IdP; off by default, every other IdP unaffected.
     # Enabling it pins Issuer/Audience/EmailClaimKey/DiscoveryEnabled/
     # RequiredScope and requires a client secret — the router refuses to start
