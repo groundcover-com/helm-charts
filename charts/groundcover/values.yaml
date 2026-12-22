@@ -790,6 +790,9 @@ agent:
           samplesPerSecond: 19
           reportInterval: 5s
           minProcessAge: 5s
+          memoryDiagnostics:
+            enabled: false
+            interval: 15m
           resources:
             requests:
               cpu: 10m

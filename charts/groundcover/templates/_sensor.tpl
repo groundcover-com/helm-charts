@@ -85,6 +85,9 @@ receivers:
     {{- if include "groundcover.ebpfProfiler.enabled" (dict "root" . "sensorValues" $sensorValues) }}
     ebpfProfiler:
       controlSocket: {{ include "groundcover.ebpfProfiler.controlSocket" . }}
+      {{- with include "groundcover.ebpfProfiler.memoryInterval" (dict "root" . "sensorValues" $sensorValues) }}
+      memoryScrapeInterval: {{ . | quote }}
+      {{- end }}
     {{- end }}
     {{- if $sensorValues.collectionEnabled }}
     {{- $scrape := dig "receivers" "profiles" "scrape" dict $sensorValues }}

@@ -86,6 +86,28 @@ true
   mountPath: {{ include "groundcover.ebpfProfiler.controlDir" . }}
 {{- end -}}
 
+{{- define "groundcover.ebpfProfiler.memoryInterval" -}}
+{{- $diagnostics := dig "receivers" "profiles" "ebpfProfiler" "memoryDiagnostics" (dict) .sensorValues -}}
+{{- if not (kindIs "map" $diagnostics) -}}
+  {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.memoryDiagnostics must be a map" -}}
+{{- end -}}
+{{- $enabled := dig "enabled" false $diagnostics -}}
+{{- if not (kindIs "bool" $enabled) -}}
+  {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.memoryDiagnostics.enabled must be a boolean" -}}
+{{- end -}}
+{{- if $enabled -}}
+  {{- if ne (lower (toString (default false .root.Values.agent.hostNetwork))) "false" -}}
+    {{- fail "agent.hostNetwork must be false for eBPF memory diagnostics to keep the heap endpoint on Pod loopback" -}}
+  {{- end -}}
+  {{- $epoch := toDate "2006-01-02" "2000-01-01" -}}
+  {{- $nanos := ((dateModify (toString $diagnostics.interval) $epoch).Sub $epoch).Nanoseconds -}}
+  {{- if or (lt $nanos 60000000000) (gt $nanos 86400000000000) -}}
+    {{- fail "agent.sensor.receivers.profiles.ebpfProfiler.memoryDiagnostics.interval must be a duration from 1m to 24h" -}}
+  {{- end -}}
+  {{- $diagnostics.interval -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "groundcover.ebpfProfiler.container" -}}
 {{- $root := .root -}}
 {{- $sensorValues := .sensorValues -}}
@@ -120,6 +142,10 @@ true
       value: {{ printf "127.0.0.1:%d" $grpcPort | quote }}
     - name: GC_EBPF_PROFILER_CONTROL_SOCKET
       value: {{ include "groundcover.ebpfProfiler.controlSocket" . | quote }}
+    {{- with include "groundcover.ebpfProfiler.memoryInterval" . }}
+    - name: GC_EBPF_PROFILER_MEMORY_INTERVAL
+      value: {{ . | quote }}
+    {{- end }}
   resources:
     {{- toYaml $profiler.resources | nindent 4 }}
   securityContext:
