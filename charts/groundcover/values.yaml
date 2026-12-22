@@ -141,6 +141,10 @@ global:
     skipWorkloads: {}
     ranges: {}
     except: {}
+    ingress:
+      workloads: {}
+      from: {}
+      ports: false
   bucketStreamer:
     enabled: false
   queue:

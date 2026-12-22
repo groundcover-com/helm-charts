@@ -1,0 +1,83 @@
+{{- $ingress := .Values.global.networkPolicies.ingress }}
+{{- if or $ingress.workloads $ingress.from }}
+{{- $map := include "networkPolicies.map" . | fromYaml }}
+{{- range $workload, $_ := merge (dict) $ingress.workloads $ingress.from }}
+{{- if not (hasKey $map.ingress $workload) }}
+{{- fail (printf "networkPolicies.ingress: %q has no policy (known: %s)" $workload (keys $map.ingress | sortAlpha | join ", ")) }}
+{{- end }}
+{{- end }}
+{{- range $workload, $policy := $map.ingress }}
+{{- if eq (toString (index $ingress.workloads $workload)) "true" }}
+{{- with $policy.builtin }}
+{{- if (index $.Values .).networkPolicy.enabled }}
+{{- fail (printf "networkPolicies.ingress.workloads.%s: the built-in policy admits other callers; set %s.networkPolicy.enabled to false" $workload .) }}
+{{- end }}
+{{- end }}
+{{- $callers := concat $policy.from (index $ingress.from $workload | default list) }}
+{{- if not $callers }}
+{{- fail (printf "networkPolicies.ingress.%s: an empty caller list admits every caller" $workload) }}
+{{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $workload }}-ingress
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml (required (printf "networkPolicies.selectors.%s is required" $workload) (index $map.selectors $workload)) | nindent 6 }}
+  policyTypes:
+  - Ingress
+  ingress:
+  {{- $rules := list (dict "callers" $callers) }}
+  {{- if eq (toString $ingress.ports) "true" }}
+  {{- $rules = list }}
+  {{- range $callers }}
+  {{- $caller := kindIs "string" . | ternary (dict "name" .) . }}
+  {{- $rules = append $rules (dict "callers" (list .) "ports" ($caller.ports | default $policy.ports)) }}
+  {{- end }}
+  {{- end }}
+  {{- range $rule := $rules }}
+  - from:
+    {{- range $rule.callers }}
+    {{- $caller := kindIs "string" . | ternary (dict "name" .) . }}
+    {{- if not (hasKey $map.selectors (toString $caller.name)) }}
+    {{- fail (printf "networkPolicies.ingress.%s: caller %q is not a selector" $workload (toString $caller.name)) }}
+    {{- end }}
+    {{- $namespaces := $caller.namespaces | default "same" }}
+    {{- if eq $namespaces "all" }}
+    - namespaceSelector: {}
+      podSelector:
+    {{- else if eq $namespaces "other" }}
+    - namespaceSelector:
+        matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values:
+          - {{ $.Release.Namespace }}
+      podSelector:
+    {{- else if eq $namespaces "same" }}
+    - podSelector:
+    {{- else }}
+    {{- fail (printf "networkPolicies.ingress.%s: caller %q has namespaces %q; use same, other or all" $workload $caller.name (toString $namespaces)) }}
+    {{- end }}
+        matchLabels:
+          {{- toYaml (index $map.selectors $caller.name) | nindent 10 }}
+    {{- end }}
+    {{- with $rule.ports }}
+    ports:
+    {{- range . }}
+    {{- if or (not (regexMatch `^[0-9]{1,5}$` (toString .))) (lt (int .) 1) (gt (int .) 65535) }}
+    {{- fail (printf "networkPolicies.ingress.%s: %q is not a port" $workload (toString .)) }}
+    {{- end }}
+    - protocol: TCP
+      port: {{ int . }}
+    {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
