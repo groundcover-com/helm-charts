@@ -1941,7 +1941,7 @@ queueVectorcompat:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: queue
-    tag: "0.0.5"
+    tag: "0.0.6"
     pullPolicy: IfNotPresent
   serviceAccount:
     create: true
