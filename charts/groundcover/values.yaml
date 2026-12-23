@@ -227,6 +227,8 @@ global:
     secretName:
     # the key in the secret containing the token value
     secretKey:
+  # Used instead of the two options above when this secret exists in the namespace at install or upgrade.
+  groundcoverPreferredTokenSecretName:
 
   origin:
     registry: public.ecr.aws/groundcovercom
@@ -3771,7 +3773,7 @@ commHub:
     namespace: "commhub"
     adminToolsImage:
       repository: public.ecr.aws/groundcovercom/temporalio/admin-tools
-      tag: "1.30-mini-20261116-1"
+      tag: "1.30-mini-20261222-1"
       pullPolicy: IfNotPresent
   cursorCloud:
     baseURL: "https://api.cursor.com"
@@ -4429,7 +4431,7 @@ opentelemetry-collector:
       value: 'http://{{ include "ingestor.fullname" . }}:4318'
   image:
     repository: public.ecr.aws/groundcovercom/otel/opentelemetry-collector-contrib
-    tag: "0.145.0-20261116-1"
+    tag: "0.145.0-20261222-1"
   podLabels:
     app.kubernetes.io/part-of: '{{ include "groundcover.labels.partOf" . }}'
   podAnnotations:
@@ -6803,7 +6805,7 @@ kube-state-metrics:
   prometheusScrape: true
   image:
     registry: quay.io/groundcover
-    tag: "v2.19.1-mini-20260630-1"
+    tag: "v2.21.0-mini-20261222-1"
   resources:
     requests:
       cpu: 200m

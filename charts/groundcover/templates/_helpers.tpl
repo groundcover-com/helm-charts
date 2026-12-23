@@ -216,8 +216,21 @@ Get cluster_id from values or generate random one
 {{- default 9102 (.Values.agent.monitoring).port -}}
 {{- end -}}
 
-{{- define "groundcover.apikeySecretName" -}}
+{{- define "groundcover.predefinedApikeySecretName" -}}
 {{- default "api-key" .Values.global.groundcoverPredefinedTokenSecret.secretName -}}
+{{- end -}}
+
+{{- define "groundcover.apikeySecretName" -}}
+{{- $preferred := .Values.global.groundcoverPreferredTokenSecretName -}}
+{{- $secret := dict -}}
+{{- if $preferred -}}
+{{- $secret = lookup "v1" "Secret" .Release.Namespace $preferred | default dict -}}
+{{- end -}}
+{{- if hasKey ($secret.data | default dict) (include "groundcover.apikeySecretKey" .) -}}
+{{- $preferred -}}
+{{- else -}}
+{{- include "groundcover.predefinedApikeySecretName" . -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "groundcover.apikeySecretKey" -}}

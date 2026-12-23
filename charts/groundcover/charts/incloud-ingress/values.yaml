@@ -33,7 +33,7 @@ kong:
     repository: public.ecr.aws/groundcovercom/kong
   ingressController:
     image:
-      tag: "3.5.14-20261116-1"
+      tag: "3.5.16-20261222-1"
       repository: public.ecr.aws/groundcovercom/kong/kubernetes-ingress-controller  
   deployment:
     minReadySeconds: 15
@@ -160,7 +160,7 @@ internalIngress:
         maxSurge: 50%
     ingressController:
       image:
-        tag: "3.5.14-20261116-1"
+        tag: "3.5.16-20261222-1"
         repository: public.ecr.aws/groundcovercom/kong/kubernetes-ingress-controller
       # No CPU limit, like the external Kong; CPU request sized from measured peak-hour bursts (sidecar p99 212m, monday excluded), not the external Kong
       resources:

@@ -12,7 +12,7 @@ metadata:
     {{- if .Values.apikey.annotations }}
 {{ toYaml .Values.apikey.annotations | indent 4 }}
     {{- end }}
-  name: {{ template "groundcover.apikeySecretName" . }}
+  name: {{ template "groundcover.predefinedApikeySecretName" . }}
   namespace: {{ .Release.Namespace }}
 stringData:
   {{ template "groundcover.apikeySecretKey" . }}: {{ .Values.global.groundcover_token }}

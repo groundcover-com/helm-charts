@@ -91,7 +91,7 @@ spec:
             done
             echo "Temporal is up"
       - name: ensure-temporal-namespace
-        image: '{{ tpl (.Values.commHub | dig "temporal" "adminToolsImage" "repository" "public.ecr.aws/groundcovercom/temporalio/admin-tools") . }}:{{ tpl (.Values.commHub | dig "temporal" "adminToolsImage" "tag" "1.30-mini-20261116-1") . }}'
+        image: '{{ tpl (.Values.commHub | dig "temporal" "adminToolsImage" "repository" "public.ecr.aws/groundcovercom/temporalio/admin-tools") . }}:{{ tpl (.Values.commHub | dig "temporal" "adminToolsImage" "tag" "1.30-mini-20261222-1") . }}'
         imagePullPolicy: {{ .Values.commHub | dig "temporal" "adminToolsImage" "pullPolicy" "IfNotPresent" }}
         command:
           - /bin/bash
@@ -106,7 +106,7 @@ spec:
             echo "Ensuring Temporal namespace ${TEMPORAL_NAMESPACE} exists at ${TEMPORAL_ADDRESS}..."
             TEMPORAL_READY=false
             for i in {1..60}; do
-              health=$(tctl --address "${TEMPORAL_ADDRESS}" cluster health 2>/dev/null || true)
+              health=$(temporal operator cluster health --address "${TEMPORAL_ADDRESS}" 2>/dev/null || true)
               case "$health" in
                 *SERVING*)
                   TEMPORAL_READY=true
@@ -121,17 +121,17 @@ spec:
               exit 1
             fi
 
-            if tctl --address "${TEMPORAL_ADDRESS}" --namespace "${TEMPORAL_NAMESPACE}" namespace describe >/dev/null 2>&1; then
+            if temporal operator namespace describe --address "${TEMPORAL_ADDRESS}" --namespace "${TEMPORAL_NAMESPACE}" >/dev/null 2>&1; then
               echo "Temporal namespace ${TEMPORAL_NAMESPACE} already exists"
               exit 0
             fi
 
-            tctl --address "${TEMPORAL_ADDRESS}" --namespace "${TEMPORAL_NAMESPACE}" namespace register \
+            temporal operator namespace create --address "${TEMPORAL_ADDRESS}" --namespace "${TEMPORAL_NAMESPACE}" \
               --description "CommHub namespace for Temporal workflows" \
               --retention 7d \
-              --active_cluster active || {
+              --active-cluster active || {
                 echo "Namespace registration failed, checking if another pod created it..."
-                tctl --address "${TEMPORAL_ADDRESS}" --namespace "${TEMPORAL_NAMESPACE}" namespace describe >/dev/null 2>&1
+                temporal operator namespace describe --address "${TEMPORAL_ADDRESS}" --namespace "${TEMPORAL_NAMESPACE}" >/dev/null 2>&1
               }
 
             echo "Temporal namespace ${TEMPORAL_NAMESPACE} is ready"

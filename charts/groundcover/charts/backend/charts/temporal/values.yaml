@@ -6,7 +6,7 @@ temporalConfig:
   adminTools:
     image:
       repository: public.ecr.aws/groundcovercom/temporalio/admin-tools
-      tag: "1.30-mini-20261116-1"
+      tag: "1.30-mini-20261222-1"
       pullPolicy: IfNotPresent
   schemaSetup:
     requiredVersions:
@@ -40,7 +40,7 @@ temporal:
     replicaCount: 2
     image:
       repository: public.ecr.aws/groundcovercom/temporalio/server
-      tag: 1.30-mini-20261116-1
+      tag: 1.30-mini-20261222-1
     config:
       persistence:
         defaultStore: default
@@ -110,7 +110,7 @@ temporal:
     enabled: true
     image:
       repository: public.ecr.aws/groundcovercom/temporalio/admin-tools
-      tag: 1.30-mini-20261116-1
+      tag: 1.30-mini-20261222-1
 
   # Disable schema management - handled by our job
   schema:
