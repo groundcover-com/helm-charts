@@ -69,6 +69,20 @@ data:
         database: {{ include "clickhouse.database" . | quote }}
         user: {{ include "clickhouse.username" . | quote }}
         password: ""
+      events:
+        apiKey: ""
+        otlp:
+          endpoint: {{ include "ingestion.custom.otlp.http.url" . }}
+          insecureSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
+          writeTimeout: 10s
+          batchSize: 500
+          concurrency: 2
+          flushInterval: 1s
+          {{- if .Values.global.ingestion.mtlsSecretName }}
+          tlsCertFile: {{ .Values.global.ingestion.tlsCertFile | quote }}
+          tlsKeyFile: {{ .Values.global.ingestion.tlsKeyFile | quote }}
+          tlsCAFile: {{ .Values.global.ingestion.tlsCAFile | quote }}
+          {{- end }}
     {{- end }}
 metadata:
   labels:

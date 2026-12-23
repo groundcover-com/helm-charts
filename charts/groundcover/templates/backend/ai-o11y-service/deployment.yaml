@@ -17,7 +17,9 @@ metadata:
   name: {{ include "ai-o11y-service.fullname" . }}
   namespace: {{ .Release.Namespace }}
 spec:
+  {{- if ne (include "ai-o11y-service.autoscaling.enabled" .) "true" }}
   replicas: {{ .Values.aiO11yService.replicas }}
+  {{- end }}
   selector:
     matchLabels:
       app: ai-o11y-service
@@ -42,7 +44,15 @@ spec:
       labels:
         app: ai-o11y-service
         app.kubernetes.io/name: ai-o11y-service
+        {{- if eq (toString .Values.global.aiO11yService.workerEnabled) "true" }}
+        app.kubernetes.io/part-of: {{ include "ai-o11y.scrapePartOf" . | quote }}
+        workload: {{ include "ai-o11y-service.fullname" . }}
+        {{- with .Values.global.groundcoverLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- else }}
         {{- include "groundcover.labels" . | nindent 8 }}
+        {{- end }}
         {{- with .Values.aiO11yService.additionalLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

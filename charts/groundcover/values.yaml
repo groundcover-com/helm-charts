@@ -1498,8 +1498,7 @@ agentService:
     autoscaling:
       enabled: true
       minReplicas: 1
-      maxReplicas: 8
-      targetCPUUtilizationPercentage: 35
+      maxReplicas: 20
     pdb:
       enabled: true
       maxUnavailable: 1
@@ -2962,6 +2961,14 @@ aiO11yService:
     repository: "{{ .Values.global.origin.registry }}/ai-o11y-service"
     tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
   replicas: 2
+  autoscaling:
+    enabled: true
+    minReplicas: null
+    maxReplicas: null
+    goalClaimsPerPod: null
+    evalClaimsPerPod: null
+    downstreamHeadroomQuery: ""
+    scrapeCluster: ""
   pdb:
     enabled: true
     maxUnavailable: 1

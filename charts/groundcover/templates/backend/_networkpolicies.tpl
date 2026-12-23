@@ -10,6 +10,8 @@ selectors:
     app: autoinfra-algo
   autoinfra-config:
     app: autoinfra-config
+  autoinfra-mutator:
+    app: autoinfra-mutator
   autoinfra-recommendations:
     app: autoinfra-recommendations
   bucket-streamer:
@@ -48,6 +50,8 @@ selectors:
     app: integrations-agent
   investigation-service:
     app: investigation-service
+  k8s-watcher:
+    app: k8s-watcher
   keep:
     app.kubernetes.io/name: keep
   keep-database:
@@ -464,10 +468,12 @@ ingress:
     ports: [8080]
     from:
     - agent-service
+    - ai-o11y-inference
     - ai-o11y-service
     - dispatch-center
     - investigation-service
     - monitors-service
+    - monitors-service-reconcile
     - portal
     {{- include "networkPolicies.scrapers" 9102 | nindent 4 }}
   db-manager:
@@ -490,12 +496,15 @@ ingress:
     ports: [8080]
     from:
     - agent-service
+    - ai-o11y-inference
     - autoinfra-config
+    - autoinfra-mutator
     - autoinfra-recommendations
     - comm-hub
     - dispatch-center
     - ingestor
     - integrations-agent
+    - k8s-watcher
     - kong
     - metrics-aggregator
     - portal
@@ -571,6 +580,7 @@ ingress:
     - ingestor
     - integrations-agent
     - investigation-service
+    - k8s-watcher
     - kong
     - metrics-aggregator
     - name: metrics-ingester
@@ -674,6 +684,7 @@ ingress:
     - ai-o11y-service
     - ingestor
     - integrations-agent
+    - k8s-watcher
     - kong
     - kong-internal
     - metrics-aggregator

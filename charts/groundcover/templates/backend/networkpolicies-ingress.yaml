@@ -44,7 +44,11 @@ spec:
   - from:
     {{- range $rule.callers }}
     {{- $caller := kindIs "string" . | ternary (dict "name" .) . }}
-    {{- if not (hasKey $map.selectors (toString $caller.name)) }}
+    {{- if and $caller.name $caller.labels }}
+    {{- fail (printf "networkPolicies.ingress.%s: caller %q sets both name and labels" $workload $caller.name) }}
+    {{- end }}
+    {{- $labels := $caller.labels | default (index $map.selectors (toString $caller.name)) }}
+    {{- if not $labels }}
     {{- fail (printf "networkPolicies.ingress.%s: caller %q is not a selector" $workload (toString $caller.name)) }}
     {{- end }}
     {{- $namespaces := $caller.namespaces | default "same" }}
@@ -62,10 +66,10 @@ spec:
     {{- else if eq $namespaces "same" }}
     - podSelector:
     {{- else }}
-    {{- fail (printf "networkPolicies.ingress.%s: caller %q has namespaces %q; use same, other or all" $workload $caller.name (toString $namespaces)) }}
+    {{- fail (printf "networkPolicies.ingress.%s: caller %q has namespaces %q; use same, other or all" $workload (toString ($caller.name | default $labels)) (toString $namespaces)) }}
     {{- end }}
         matchLabels:
-          {{- toYaml (index $map.selectors $caller.name) | nindent 10 }}
+          {{- toYaml $labels | nindent 10 }}
     {{- end }}
     {{- with $rule.ports }}
     ports:

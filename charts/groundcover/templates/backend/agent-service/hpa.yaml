@@ -1,8 +1,15 @@
 {{- if eq (include "ai-o11y-inference.autoscaling.enabled" .) "true" }}
 {{- $name := include "ai-o11y-inference.fullname" . }}
 {{- $scaling := .Values.agentService.aiO11yInference.autoscaling }}
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
+{{- $cluster := include "ai-o11y.metricsCluster" . | quote }}
+{{- $ns := .Release.Namespace | quote }}
+{{- $workload := $name | quote }}
+{{- $metric := "groundcover_ai_o11y_inference_slot_utilization_ratio" }}
+{{- $ready := printf "max by (pod) (last_over_time(groundcover_kube_pod_status_ready{cluster=%s,namespace=%s,workload=%s,condition=\"true\"}[75s]) == 1)" $cluster $ns $workload }}
+{{- $usage := printf "max by (pod) (last_over_time(%s{cluster=%s,namespace=%s,workload=%s,pod!=\"\"}[75s]))" $metric $cluster $ns $workload }}
+{{- $blocked := printf "max by (pod) (last_over_time(groundcover_ai_o11y_inference_downstream_blocked{cluster=%s,namespace=%s,workload=%s,pod!=\"\"}[75s]))" $cluster $ns $workload }}
+apiVersion: operator.groundcover.com/v1alpha1
+kind: HorizontalAutoscaler
 metadata:
   name: {{ $name }}
   namespace: {{ .Release.Namespace }}
@@ -15,12 +22,27 @@ spec:
     kind: Deployment
     name: {{ $name }}
   minReplicas: {{ $scaling.minReplicas }}
-  maxReplicas: {{ max $scaling.minReplicas (default 8 $scaling.maxReplicas) }}
+  maxReplicas: {{ max $scaling.minReplicas (default 20 $scaling.maxReplicas) }}
   metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: {{ $scaling.targetCPUUtilizationPercentage }}
+    - name: inference-busy-pods
+      query: >-
+        sum(({{ $usage }}) and on (pod) ({{ $ready }}))
+        and on () (max(({{ $blocked }}) and on (pod) ({{ $ready }})) == 0)
+        unless on () (count(({{ $ready }}) unless on (pod) (({{ $usage }}) and on (pod) ({{ $blocked }}))) > 0)
+      target:
+        type: AverageValue
+        averageValue: "667m"
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 30
+    scaleDown:
+      stabilizationWindowSeconds: 600
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
 {{- end }}

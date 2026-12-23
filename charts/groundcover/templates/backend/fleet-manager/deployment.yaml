@@ -87,6 +87,11 @@ spec:
             secretKeyRef:
               name: {{ include "clickhouse.secretName" . }}
               key: {{ include "clickhouse.secretKey" . }}
+        - name: GC_QUOTAS_EVENTS_APIKEY
+          valueFrom:
+            secretKeyRef:
+              key: {{ template "groundcover.apikeySecretKey" . }}
+              name: {{ template "groundcover.apikeySecretName" . }}
         {{- end }}
         {{- if eq (include "telemetry.enabled" .) "true" }}
         - name: GC_TRACING_HEADERS_APIKEY
@@ -148,6 +153,11 @@ spec:
         volumeMounts:
         - mountPath: /config
           name: fleet-manager-config-volume
+        {{- if and (eq (include "quotas.enabled" .) "true") .Values.global.ingestion.mtlsSecretName }}
+        - mountPath: /etc/ingestion-mtls-certs
+          name: ingestion-mtls-certs
+          readOnly: true
+        {{- end }}
 {{- if .Values.fleetManager.priorityClassName }}
       priorityClassName: {{ .Values.fleetManager.priorityClassName }}
 {{- end }}
@@ -178,4 +188,9 @@ spec:
       - configMap:
           name: fleet-manager-config
         name: fleet-manager-config-volume
+      {{- if and (eq (include "quotas.enabled" .) "true") .Values.global.ingestion.mtlsSecretName }}
+      - name: ingestion-mtls-certs
+        secret:
+          secretName: {{ .Values.global.ingestion.mtlsSecretName }}
+      {{- end }}
 {{ end -}}

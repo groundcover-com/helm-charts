@@ -1,0 +1,61 @@
+{{- if eq (include "ai-o11y-service.autoscaling.enabled" .) "true" }}
+{{- $scaling := .Values.aiO11yService.autoscaling }}
+{{- $min := int (ternary .Values.aiO11yService.replicas $scaling.minReplicas (eq $scaling.minReplicas nil)) }}
+{{- $max := int (ternary (max 16 $min) $scaling.maxReplicas (eq $scaling.maxReplicas nil)) }}
+{{- $name := include "ai-o11y-service.fullname" . }}
+{{- $selector := printf "cluster=%q,namespace=%q,workload=%q" (include "ai-o11y.metricsCluster" .) .Release.Namespace $name }}
+{{- $guard := $scaling.downstreamHeadroomQuery }}
+{{- if not $guard }}
+{{- $inference := printf "cluster=%q,namespace=%q,workload=%q" (include "ai-o11y.metricsCluster" .) .Release.Namespace (include "ai-o11y-inference.fullname" .) }}
+{{- $ready := printf "max by (pod) (last_over_time(groundcover_kube_pod_status_ready{%s,condition=\"true\"}[75s]) == 1)" $inference }}
+{{- $utilization := printf "max by (pod) (last_over_time(groundcover_ai_o11y_inference_slot_utilization_ratio{%s,pod!=\"\"}[75s]))" $inference }}
+{{- $blocked := printf "max by (pod) (last_over_time(groundcover_ai_o11y_inference_downstream_blocked{%s,pod!=\"\"}[75s]))" $inference }}
+{{- $guard = printf "(1 - avg((%s) and on (pod) (%s)) > 0.3) and on () (max((%s) and on (pod) (%s)) == 0) unless on () (count((%s) unless on (pod) ((%s) and on (pod) (%s))) > 0)" $utilization $ready $blocked $ready $ready $utilization $blocked }}
+{{- end }}
+{{- $goalWorkers := int .Values.aiO11yService.conversationWorkers }}
+{{- $concurrency := int .Values.aiO11yService.evals.concurrentRequests }}
+{{- $evalWorkers := min (default $concurrency (int .Values.aiO11yService.evals.workersPerPod)) $concurrency }}
+{{- $goalTarget := int (ternary (max 1 (div (mul $goalWorkers 7) 10)) $scaling.goalClaimsPerPod (eq $scaling.goalClaimsPerPod nil)) }}
+{{- $evalTarget := int (ternary (max 1 (div (mul $evalWorkers 7) 10)) $scaling.evalClaimsPerPod (eq $scaling.evalClaimsPerPod nil)) }}
+{{- if or (lt $min 1) (lt $max $min) (lt $goalTarget 1) (lt $evalTarget 1) (gt $goalTarget $goalWorkers) (gt $evalTarget $evalWorkers) }}
+{{- fail "AI Observability worker autoscaling requires positive targets at or below worker capacity and 1 <= minReplicas <= maxReplicas" }}
+{{- end }}
+apiVersion: operator.groundcover.com/v1alpha1
+kind: HorizontalAutoscaler
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $name }}
+  minReplicas: {{ $min }}
+  maxReplicas: {{ $max }}
+  metrics:
+    {{- range $kind, $target := dict "goal_analysis" $goalTarget "eval_batch" $evalTarget }}
+    {{- $series := printf "groundcover_ai_o11y_worker_work{%s,kind=%q,state=~%q}" $selector $kind "due|active" }}
+    - name: {{ $kind | replace "_" "-" }}-demand
+      query: >-
+        max(sum by (pod) (max by (pod, state) ({{ $series }}))
+        and on (pod) (count by (pod) (max by (pod, state) ({{ $series }})) == 2)
+        and on (pod) (time() - max by (pod) (groundcover_ai_o11y_worker_work_sample_timestamp_seconds{ {{- $selector }} }) < 75))
+        and on () (({{ $guard }}) > 0)
+      target:
+        type: AverageValue
+        averageValue: {{ $target | quote }}
+    {{- end }}
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 60
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 600
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120
+{{- end }}

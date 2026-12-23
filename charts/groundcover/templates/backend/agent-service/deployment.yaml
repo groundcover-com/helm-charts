@@ -37,7 +37,12 @@ spec:
       labels:
         app: {{ $name }}
         app.kubernetes.io/name: {{ $component }}
+        {{- if $inference }}
+        app.kubernetes.io/part-of: {{ include "ai-o11y.scrapePartOf" . | quote }}
+        workload: {{ $name }}
+        {{- else }}
         app.kubernetes.io/part-of: groundcover
+        {{- end }}
         {{- with $agentService.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

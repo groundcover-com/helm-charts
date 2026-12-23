@@ -18,7 +18,8 @@
 
 {{- define "ai-o11y-inference.autoscaling.enabled" -}}
 {{- $scaling := .Values.agentService.aiO11yInference.autoscaling | default dict -}}
-{{- and (eq (include "ai-o11y-inference.enabled" .) "true") (eq (toString $scaling.enabled) "true") -}}
+{{- and (eq (include "ai-o11y-inference.enabled" .) "true") (eq (toString $scaling.enabled) "true")
+    (.Capabilities.APIVersions.Has "operator.groundcover.com/v1alpha1/HorizontalAutoscaler") -}}
 {{- end -}}
 
 {{- define "agent-service.workloads" -}}
