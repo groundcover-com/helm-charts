@@ -226,7 +226,13 @@ productmetricsflushmintotalcounter:
   pvc_info: 1
 
 httphandler:
-  samplesthreshold: 10
+  samplesthreshold: {{ include "groundcover.nonNegativeInteger" (dict "path" "agent.sensor.httphandler.samplesThreshold" "value" (dig "httphandler" "samplesThreshold" 10 $sensorValues)) | trimAll "\"" }}
+  {{- with (dig "httphandler" "sampleFlushInterval" "" $sensorValues) }}
+  sampleFlushInterval: {{ . | quote }}
+  {{- end }}
+  {{- with (dig "httphandler" "sampleMaxInFlight" 0 $sensorValues) }}
+  sampleMaxInFlight: {{ . }}
+  {{- end }}
   issuesthreshold: 10
   sampling:
     samplingmode: 1 # DefaultSample
@@ -838,7 +844,7 @@ tracesOtlpEndpoint:
   tlsCertFile: {{ .Values.global.ingestion.tlsCertFile | default "" | quote }}
   tlsKeyFile: {{ .Values.global.ingestion.tlsKeyFile | default "" | quote }}
   tlsCAFile: {{ .Values.global.ingestion.tlsCAFile | default "" | quote }}
-  maxSpansPerMarshal: {{ $sensorValues.apmIngestor.tracesOtlpEndpoint.maxSpansPerMarshal }}
+  maxSpansPerMarshal: {{ dig "tracesOtlpEndpoint" "maxSpansPerMarshal" $sensorValues.apmIngestor.tracesOtlpEndpoint.maxSpansPerMarshal $sensorValues }}
   maxIdleConns: {{ dig "apmIngestor" "otlpConnectionPool" "maxIdleConns" 0 $sensorValues }}
   maxIdleConnsPerHost: {{ dig "apmIngestor" "otlpConnectionPool" "maxIdleConnsPerHost" 0 $sensorValues }}
   idleConnTimeout: {{ dig "apmIngestor" "otlpConnectionPool" "idleConnTimeout" "0s" $sensorValues }}
