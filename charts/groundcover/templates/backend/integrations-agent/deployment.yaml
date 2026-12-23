@@ -27,6 +27,7 @@ spec:
         prometheus.io/port: "9102"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/integrations-agent/config/config.yaml") . | sha256sum }}
+        {{- include "serviceAuth.checksum" $ | nindent 8 }}
         {{- /* API_KEY env is read once at start, while Kong applies a new token live: roll the pod with it */}}
         checksum/apikey: {{ .Values.global.groundcover_token | default "" | toString | sha256sum }}
         {{- if .Values.integrationsAgent.additionalAnnotations }}
@@ -64,6 +65,7 @@ spec:
       imagePullSecrets: {{ include "imagePullSecrets" . }}
       containers:
       - env:
+        {{- include "serviceAuth.env" $ | nindent 8 }}
         - name: GC_RUNNINGNAMESPACE
           valueFrom:
             fieldRef:

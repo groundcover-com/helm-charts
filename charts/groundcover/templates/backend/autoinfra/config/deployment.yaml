@@ -26,6 +26,7 @@ spec:
         prometheus.io/port: "9102"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/autoinfra/config/configmap.yaml") . | sha256sum }}
+        {{- include "serviceAuth.checksum" $ | nindent 8 }}
         {{- with .Values.autoInfraConfig.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -62,6 +63,7 @@ spec:
         image: {{ tpl .Values.autoInfraConfig.image.repository . }}:{{ tpl .Values.autoInfraConfig.image.tag . }}
         imagePullPolicy: Always
         env:
+        {{- include "serviceAuth.env" $ | nindent 8 }}
         - name: GC_GROUNDCOVERVERSION
           valueFrom:
             fieldRef:

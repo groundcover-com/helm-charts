@@ -50,6 +50,7 @@ spec:
         prometheus.io/scrape: "true"
         prometheus.io/port: "8080"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+        {{- include "serviceAuth.checksum" $ | nindent 8 }}
     spec:
       terminationGracePeriodSeconds: 450
       serviceAccountName: {{ ($agentService.serviceAccount).name | default $agentService.serviceAccountName | default (include "agent-service.fullname" .) }}
@@ -212,6 +213,7 @@ spec:
             {{- end }}
             - name: FLEET_MANAGER_URL
               value: {{ include "fleet-manager.base.url" . | quote }}
+            {{- include "serviceAuth.env" $ | nindent 12 }}
             {{- if $agentService.config.anthropicModelId }}
             - name: ANTHROPIC_MODEL_ID
               value: {{ $agentService.config.anthropicModelId | quote }}

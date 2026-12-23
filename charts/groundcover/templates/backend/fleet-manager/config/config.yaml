@@ -42,6 +42,8 @@ data:
         jumpSizeInMCPU: {{ .Values.fleetManager.pprof.cpuTicker.jumpSizeInMCPU }}
         windowSize: {{ .Values.fleetManager.pprof.cpuTicker.windowSize }}
         initialWait: {{ .Values.fleetManager.pprof.cpuTicker.initialWait }}    
+    ServiceAuth:
+      Mode: {{ include "fleet-manager.serviceAuth.mode" . | quote }}
     configManager:
       db: 
         host: {{ tpl .Values.fleetManager.configManager.db.host . }}

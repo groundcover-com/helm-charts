@@ -32,6 +32,9 @@ spec:
         prometheus.io/port: "9102"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/fleet-manager/config/config.yaml") . | sha256sum }}
+        {{- if ne (include "fleet-manager.serviceAuth.mode" .) "off" }}
+        {{- include "serviceAuth.checksum" . | nindent 8 }}
+        {{- end }}
         {{- if .Values.fleetManager.additionalAnnotations }}
 {{ toYaml .Values.fleetManager.additionalAnnotations | indent 8 }}
         {{- end }}
@@ -68,6 +71,9 @@ spec:
 {{- end }}
       containers:
       - env:
+        {{- if ne (include "fleet-manager.serviceAuth.mode" .) "off" }}
+        {{- include "serviceAuth.env" . | nindent 8 }}
+        {{- end }}
         - name: GC_RUNNINGNAMESPACE
           valueFrom:
             fieldRef:

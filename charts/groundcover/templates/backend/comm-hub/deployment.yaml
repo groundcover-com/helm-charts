@@ -40,6 +40,7 @@ spec:
         prometheus.io/port: "9102"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/comm-hub/configmap.yaml") . | sha256sum }}
+        {{- include "serviceAuth.checksum" $ | nindent 8 }}
         {{- if .Values.commHub.additionalAnnotations }}
 {{ toYaml .Values.commHub.additionalAnnotations | indent 8 }}
         {{- end }}
@@ -164,6 +165,7 @@ spec:
             -p {{ tpl (toString .Values.commHub.postgresql.port) . | quote }}
       containers:
       - env:
+        {{- include "serviceAuth.env" $ | nindent 8 }}
         - name: GC_GROUNDCOVERVERSION
           valueFrom:
             fieldRef:

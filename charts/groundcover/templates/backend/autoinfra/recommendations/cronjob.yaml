@@ -82,6 +82,7 @@ spec:
                 - configMapRef:
                     name: {{ include "autoinfra-recommendations.configMapName" . }}
               env:
+                {{- include "serviceAuth.env" $ | nindent 16 }}
                 - name: CLICKHOUSE_PASSWORD
                   valueFrom:
                     secretKeyRef:

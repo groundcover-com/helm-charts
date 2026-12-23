@@ -2759,6 +2759,8 @@ metricsAggregator:
           enabled: false
         rum:
           enabled: false
+serviceAuth:
+  existingSecret: ""
 fleetManager:
   image:
     repository: "{{ .Values.global.origin.registry }}/fleet-manager"
@@ -2805,6 +2807,8 @@ fleetManager:
   logLevel: 4
   manageHttpPort: 8080
   healthProbePort: 8081
+  serviceAuth:
+    mode: log
   quotas:
     httpPort: 8082
     checkInterval: 30s
