@@ -71,7 +71,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.13.552
+  tag: 1.13.553
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -355,7 +355,7 @@ kong:
     admissionWebhook:
       enabled: false
     image:
-      tag: "3.5.14-20261116-1"
+      tag: "3.5.16-20261222-1"
       repository: public.ecr.aws/groundcovercom/kong/kubernetes-ingress-controller
     ingressClass: groundcover-kong
     # annotations for IngressClass resource (Kubernetes 1.18+)
