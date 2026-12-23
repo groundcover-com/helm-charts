@@ -10,10 +10,10 @@
 {{- define "serviceAuth.key" -}}
 {{- $secret := (lookup "v1" "Secret" .Release.Namespace (include "serviceAuth.secretName" .) | default dict) -}}
 {{- $key := get ((get $secret "data") | default dict) "signing-key" -}}
-{{- if $key -}}
+{{- if .Values.serviceAuth.existingSecret -}}
+    {{- $key | b64dec | default (printf "existing-%s" .Values.serviceAuth.existingSecret) -}}
+{{- else if and $key (eq (dig "metadata" "annotations" "groundcover.com/key-rotation" "" $secret) (.Values.serviceAuth.rotation | default "" | toString)) -}}
     {{- $key | b64dec -}}
-{{- else if .Values.serviceAuth.existingSecret -}}
-    {{- printf "existing-%s" .Values.serviceAuth.existingSecret -}}
 {{- else -}}
     {{- randAlphaNum 64 -}}
 {{- end -}}
@@ -28,7 +28,7 @@ checksum/service-auth: {{ include "serviceAuth.key" . | sha256sum }}
 - name: GC_SERVICE_AUTH_KEY
   valueFrom:
     secretKeyRef:
-      name: {{ include "serviceAuth.secretName" . }}
+      name: {{ include "serviceAuth.secretName" . | quote }}
       key: signing-key
 {{- end -}}
 {{- end -}}

@@ -186,7 +186,6 @@ egress:
     - internal
     except:
     - agent-service
-    - fleet-manager
     - ingestor
     - metrics-ingester
     - postgres
@@ -500,7 +499,6 @@ ingress:
     - autoinfra-config
     - autoinfra-mutator
     - autoinfra-recommendations
-    - comm-hub
     - dispatch-center
     - ingestor
     - integrations-agent

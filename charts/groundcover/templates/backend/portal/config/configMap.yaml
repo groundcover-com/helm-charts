@@ -146,10 +146,6 @@ data:
 
     BackendSettingsEnabled: {{ .Values.portal.backendSettings.enabled }}
 
-    BackendSigningKey:
-      Enabled: {{ (.Values.portal | dig "backendSigningKey" "enabled" false) }}
-      SecretNameSuffix: {{ .Values.portal | dig "backendSigningKey" "secretNameSuffix" "" | default "" | quote }}
-
     {{- if eq (include "telemetry.enabled" .) "true" }}
     Tracing:
       Enabled: true

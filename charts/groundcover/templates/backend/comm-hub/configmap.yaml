@@ -66,17 +66,6 @@ data:
         metricsTargets:
           - endpoint: {{ include "metrics-ingester.promethues-exposition.http.url" . | quote }}
 
-    dynconf:
-      enabled: {{ .Values.global.fleetmanager.enabled }}
-      url: {{ include "fleet-manager.url" . }}
-      maximumInitialJitter: {{ .Values.fleetClientConfig.maximumInitialJitter }}
-      requestInterval: {{ .Values.fleetClientConfig.requestInterval }}
-      initialUpdateTimeout: {{ .Values.fleetClientConfig.initialUpdateTimeout }}
-      insecureSkipVerify: {{ .Values.fleetClientConfig.tlsSkipVerify }}
-
-    secretStore:
-      url: {{ include "fleet-manager.base.url" . }}
-
     apiServer:
       port: 8080
 
@@ -199,9 +188,6 @@ data:
       secretCacheTTL: {{ .Values.commHub.routeConfig.secretCacheTTL | default "5m" }}
 
     routerProxy:
-      fleetManagerUrl: {{ include "fleet-manager.base.url" . }}
-      # Single source of truth: portal.backendSigningKey.secretNameSuffix (dig-safe).
-      signingKeySecretNameSuffix: {{ .Values.portal | dig "backendSigningKey" "secretNameSuffix" "" | default "" | quote }}
       # Declared empty on purpose, exactly like postgresql.pass below: the value is
       # supplied at runtime as GC_ROUTERPROXY_BACKENDKEY, and viper's Unmarshal only
       # honours an env var for a key that already exists here. Never put the key
