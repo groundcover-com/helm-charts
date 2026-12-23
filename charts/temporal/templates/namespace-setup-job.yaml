@@ -47,7 +47,7 @@ spec:
 
           echo "Waiting for Temporal frontend to be ready..."
           for i in {1..60}; do
-            health=$(tctl --address $TEMPORAL_ADDRESS cluster health 2>/dev/null || true)
+            health=$(temporal operator cluster health --address $TEMPORAL_ADDRESS 2>/dev/null || true)
             case "$health" in
               *SERVING*)
                 echo "Temporal frontend is ready"
@@ -59,17 +59,17 @@ spec:
           done
 
           echo "Checking if default namespace exists..."
-          if tctl --address $TEMPORAL_ADDRESS --namespace default namespace describe >/dev/null 2>&1; then
+          if temporal operator namespace describe --address $TEMPORAL_ADDRESS --namespace default >/dev/null 2>&1; then
             echo "Default namespace already exists, skipping creation"
           else
             echo "Creating default namespace..."
-            tctl --address $TEMPORAL_ADDRESS namespace register \
-              default \
+            temporal operator namespace create --address $TEMPORAL_ADDRESS \
+              --namespace default \
               --description "Default namespace for Temporal workflows" \
               --retention 7d \
-              --active_cluster active || {
+              --active-cluster active || {
                 echo "Namespace registration failed, checking if it was created by another process..."
-                if tctl --address $TEMPORAL_ADDRESS --namespace default namespace describe >/dev/null 2>&1; then
+                if temporal operator namespace describe --address $TEMPORAL_ADDRESS --namespace default >/dev/null 2>&1; then
                   echo "Default namespace exists now (created by another process)"
                 else
                   echo "Failed to create namespace"
