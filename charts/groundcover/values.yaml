@@ -3844,17 +3844,13 @@ commHub:
     maxConnsPerHost: 20
     requestTimeout: "30s"
   mcp:
+    # If NetworkPolicy blocks a destination range, define a named IPv4 range under
+    # global.networkPolicies.ranges and add its name to global.networkPolicies.except.comm-hub.
     # Registers the MCP provider (catalog + Remote MCP Servers). AllowInsecureURLs
     # permits http:// MCP server URLs for local dev only — must remain false in
     # production.
     enabled: true
     allowInsecureURLs: false
-    # Private destination ranges (RFC 1918 or IPv6 ULA) trusted by this deployment
-    # for custom MCP requests and MCP OAuth. Prefer individual addresses.
-    # Invalid entries are skipped with a warning.
-    # If NetworkPolicy blocks a destination range, define a named range under
-    # global.networkPolicies.ranges and add its name to global.networkPolicies.except.comm-hub.
-    allowedPrivateCIDRs: []
     proxyTimeout: "30s"
     # OAuth 2.1 auth mode (discovery/DCR/PKCE/refresh) for MCP connectors.
     # oauthDiscoveryTimeout is the per-call timeout for the shared OAuth HTTP

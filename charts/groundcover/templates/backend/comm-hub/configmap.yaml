@@ -160,7 +160,6 @@ data:
     mcp:
       enabled: {{ .Values.commHub.mcp.enabled | default false }}
       allowInsecureURLs: {{ .Values.commHub.mcp.allowInsecureURLs | default false }}
-      allowedPrivateCIDRs: {{ .Values.commHub.mcp.allowedPrivateCIDRs | default (list) | toJson }}
       proxyTimeout: {{ .Values.commHub.mcp.proxyTimeout | default "30s" }}
       enableOAuth: {{ .Values.commHub.mcp.enableOAuth | default false }}
       # Quote the duration so a numeric override (e.g. 15) renders as a string and
