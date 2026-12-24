@@ -37,7 +37,9 @@ spec:
           initContainers:
           {{- include "monitors-service.waitForSchemaInitContainer" . | nindent 10 }}
           containers:
-          - {{ include "monitors-service.containerEnv" . | trim | indent 12 | trim }}
+          - env:
+            {{- include "serviceAuth.env" . | nindent 12 }}
+            {{- include "monitors-service.containerEnv" . | nindent 12 }}
             name: monitors-service-reconcile
             args: ["reconcile"]
             resources:

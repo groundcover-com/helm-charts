@@ -35,6 +35,9 @@ spec:
         prometheus.io/port: "9102"
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/ai-o11y-service/configmap.yaml") . | sha256sum }}
+        {{- if .Values.global.aiO11yService.workerEnabled }}
+        {{- include "serviceAuth.checksum" . | nindent 8 }}
+        {{- end }}
         {{- with .Values.aiO11yService.additionalAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -107,6 +110,7 @@ spec:
             secretKeyRef:
               name: {{ include "clickhouse.secretName" . }}
               key: {{ include "clickhouse.secretKey" . }}
+        {{- include "serviceAuth.env" . | nindent 8 }}
         {{- end }}
         {{- with .Values.aiO11yService.env }}
         {{- tpl (toYaml .) $ | nindent 8 }}

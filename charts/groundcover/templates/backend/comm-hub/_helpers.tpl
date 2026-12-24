@@ -100,3 +100,11 @@ Comm Hub encryption key - lookup existing or generate new
     {{- randBytes 32 -}}
 {{- end -}}
 {{- end -}}
+
+{{- define "comm-hub.serviceAuth.mode" -}}
+{{- $mode := .Values.commHub.serviceAuth.mode | default "off" -}}
+{{- if not (has $mode (list "off" "log" "enforce")) -}}
+    {{- fail (printf "commHub.serviceAuth.mode must be off, log or enforce, got %q" $mode) -}}
+{{- end -}}
+{{- $mode -}}
+{{- end -}}

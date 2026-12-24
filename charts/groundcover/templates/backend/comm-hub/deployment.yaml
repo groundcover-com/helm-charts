@@ -41,6 +41,7 @@ spec:
         groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
         checksum/config: {{ include (print $.Template.BasePath "/backend/comm-hub/configmap.yaml") . | sha256sum }}
         {{- include "backendSigningKey.checksum" $ | nindent 8 }}
+        {{- include "serviceAuth.checksum" $ | nindent 8 }}
         {{- if .Values.commHub.additionalAnnotations }}
 {{ toYaml .Values.commHub.additionalAnnotations | indent 8 }}
         {{- end }}
@@ -166,6 +167,7 @@ spec:
       containers:
       - env:
         {{- include "backendSigningKey.env" $ | nindent 8 }}
+        {{- include "serviceAuth.env" $ | nindent 8 }}
         - name: GC_GROUNDCOVERVERSION
           valueFrom:
             fieldRef:

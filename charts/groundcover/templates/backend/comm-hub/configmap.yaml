@@ -186,6 +186,9 @@ data:
     routeConfig:
       secretCacheTTL: {{ .Values.commHub.routeConfig.secretCacheTTL | default "5m" }}
 
+    serviceAuth:
+      mode: {{ include "comm-hub.serviceAuth.mode" . | quote }}
+
     routerProxy:
       # Declared empty on purpose, exactly like postgresql.pass below: the value is
       # supplied at runtime as GC_ROUTERPROXY_BACKENDKEY, and viper's Unmarshal only

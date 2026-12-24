@@ -8,7 +8,6 @@
 
 {{/* Container env shared by the deployment and the reconcile CronJob. */}}
 {{- define "monitors-service.containerEnv" -}}
-env:
 - name: GC_GROUNDCOVERVERSION
   valueFrom:
     fieldRef:

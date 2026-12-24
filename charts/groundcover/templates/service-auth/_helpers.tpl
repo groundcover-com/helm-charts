@@ -1,5 +1,5 @@
 {{- define "serviceAuth.enabled" -}}
-    {{- and .Values.global.backend.enabled .Values.global.fleetmanager.enabled -}}
+    {{- or (and .Values.global.backend.enabled .Values.global.fleetmanager.enabled) .Values.global.commHub.enabled -}}
 {{- end -}}
 {{- define "serviceAuth.hasKey" -}}
     {{- or (eq (include "serviceAuth.enabled" .) "true") (not (empty .Values.serviceAuth.existingSecret)) -}}

@@ -59,7 +59,8 @@ spec:
       initContainers:
       {{- include "monitors-service.waitForSchemaInitContainer" . | nindent 6 }}
       containers:
-      - {{ include "monitors-service.containerEnv" . | trim | indent 8 | trim }}
+      - env:
+        {{- include "monitors-service.containerEnv" . | nindent 8 }}
         name: monitors-service
         ports:
         - containerPort: {{ .Values.monitorsService.httpPort }}
