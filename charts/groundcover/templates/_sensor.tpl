@@ -929,6 +929,7 @@ sensitiveHeadersObfuscationConfig:
   mode: {{ $sensorValues.sensitiveHeadersObfuscationConfig.mode }}
   specificKeys: {{ $sensorValues.sensitiveHeadersObfuscationConfig.specificKeys | toJson }}
 {{ end }}
+capturedCredentials: {{ $sensorValues.capturedCredentials | toJson }}
 {{ end }}
 {{- end -}}
 

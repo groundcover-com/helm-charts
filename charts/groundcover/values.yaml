@@ -1229,6 +1229,23 @@ agent:
           "X-Consul-Token",
           "X-Okta-Access-Token"
         ]
+    capturedCredentials:
+      fingerprints: true
+      # Headers that hold only a key. This list does not mask, so each one must be in specificKeys above too. Do not add one that can hold a password, which can be guessed from its hash.
+      keyHeaders:
+        [
+          "apikey",
+          "api_key",
+          "Api-Key",
+          "X-Api-Key",
+          "dd-api-key",
+          "token",
+          "X-Vault-Token",
+          "X-Consul-Token",
+          "X-Okta-Access-Token",
+          "X-Amz-Firehose-Access-Key"
+        ]
+      callerIdentity: false
     env:
     builtinEnv:
     - name: API_KEY
