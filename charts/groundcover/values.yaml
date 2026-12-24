@@ -3828,6 +3828,9 @@ commHub:
   slack:
     enabled: true
     baseURL: "https://slack.com"
+    gov:
+      baseURL: "https://slack-gov.com"
+    defaultVariant: standard
     maxConnsPerHost: 10
     requestTimeout: "30s"
     # Keep false outside explicit development/debug environments.

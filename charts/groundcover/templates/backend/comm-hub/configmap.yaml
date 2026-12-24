@@ -113,6 +113,9 @@ data:
       enabled: {{ .Values.commHub.slack.enabled | default false }}
       mcpEnabled: {{ .Values.commHub.slack.mcpEnabled | default false }}
       baseURL: {{ .Values.commHub.slack.baseURL | default "https://slack.com" | quote }}
+      gov:
+        baseURL: {{ .Values.commHub.slack | dig "gov" "baseURL" "https://slack-gov.com" | quote }}
+      defaultVariant: {{ .Values.commHub.slack | dig "defaultVariant" "standard" | quote }}
       maxConnsPerHost: {{ .Values.commHub.slack.maxConnsPerHost | default 10 }}
       requestTimeout: {{ .Values.commHub.slack.requestTimeout | default "30s" }}
       emitRawTelemetryIDs: {{ .Values.commHub.slack | dig "emitRawTelemetryIDs" false }}
