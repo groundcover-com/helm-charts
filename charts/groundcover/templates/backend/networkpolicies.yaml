@@ -1,49 +1,38 @@
-{{- $blockedCIDRs := .Values.global.networkPolicies.blockedCIDRs }}
-{{- if $blockedCIDRs }}
+{{- $networkPolicies := .Values.global.networkPolicies }}
 {{- $map := include "networkPolicies.map" . | fromYaml }}
-{{- range $blockedCIDRs }}
+{{- with $networkPolicies.blockedCIDRs }}
+{{- range . }}
 {{- include "networkPolicies.requireCIDR" (dict "path" "blockedCIDRs" "cidr" .) }}
 {{- end }}
-{{- range .Values.global.networkPolicies.allowedDNSCIDRs }}
-{{- include "networkPolicies.requireCIDR" (dict "path" "allowedDNSCIDRs" "cidr" .) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: synthetics-worker-egress
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- toYaml (index $map.selectors "synthetics-worker") | nindent 6 }}
+  policyTypes:
+  - Egress
+  egress:
+  {{- include "networkPolicies.dnsRule" $ | nindent 2 }}
+  - to:
+    - ipBlock:
+        cidr: 0.0.0.0/0
+        except:
+        - 169.254.0.0/16
+        {{- toYaml . | nindent 8 }}
 {{- end }}
-{{- $skipWorkloads := .Values.global.networkPolicies.skipWorkloads }}
-{{- range $workload, $_ := $skipWorkloads }}
+{{- range $workload, $enabled := $networkPolicies.egress.workloads }}
 {{- if not (hasKey $map.egress $workload) }}
-{{- fail (printf "networkPolicies.skipWorkloads: %q has no policy" $workload) }}
+{{- fail (printf "networkPolicies.egress: %q has no policy (known: %s)" $workload (keys $map.egress | sortAlpha | join ", ")) }}
 {{- end }}
-{{- end }}
-{{- range $workload, $_ := .Values.global.networkPolicies.except }}
-{{- if not (hasKey $map.egress $workload) }}
-{{- fail (printf "networkPolicies.except: %q has no policy (known: %s)" $workload (keys $map.egress | sortAlpha | join ", ")) }}
-{{- end }}
-{{- end }}
-{{- range $name, $range := .Values.global.networkPolicies.ranges }}
-{{- if hasKey $map.selectors $name }}
-{{- fail (printf "networkPolicies.ranges: %q is already a selector; rename the range" $name) }}
-{{- end }}
-{{- if not (kindIs "map" $range) }}
-{{- fail (printf "networkPolicies.ranges.%s must be a map with cidrs and optional ports" $name) }}
-{{- end }}
-{{- if not $range.cidrs }}
-{{- fail (printf "networkPolicies.ranges.%s.cidrs is empty" $name) }}
-{{- end }}
-{{- range $range.cidrs }}
-{{- include "networkPolicies.requireCIDR" (dict "path" (printf "ranges.%s" $name) "cidr" .) }}
-{{- end }}
-{{- range $range.ports }}
-{{- if or (not (regexMatch `^[0-9]{1,5}$` (toString .))) (lt (int .) 1) (gt (int .) 65535) }}
-{{- fail (printf "networkPolicies.ranges.%s: %q is not a port" $name (toString .)) }}
-{{- end }}
-{{- end }}
-{{- end }}
-{{- range $workload, $policy := $map.egress }}
-{{- if ne (toString (index $skipWorkloads $workload)) "true" }}
-{{- range $policy.block }}
-{{- if ne . "internal" }}
-{{- fail (printf "networkPolicies.egress.%s: unknown block %q" $workload .) }}
-{{- end }}
-{{- end }}
+{{- if eq (toString $enabled) "true" }}
+{{- $destinations := index $map.egress $workload }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -55,54 +44,23 @@ metadata:
 spec:
   podSelector:
     matchLabels:
-      {{- toYaml (required (printf "networkPolicies.selectors.%s is required" $workload) (index $map.selectors $workload)) | nindent 6 }}
+      {{- toYaml (index $map.selectors $workload) | nindent 6 }}
   policyTypes:
   - Egress
   egress:
+  {{- include "networkPolicies.dnsRule" $ | nindent 2 }}
   - to:
-    - namespaceSelector: {}
-      podSelector:
+    {{- range $destinations }}
+    {{- $destination := kindIs "string" . | ternary (dict "name" .) . }}
+    - podSelector:
         matchLabels:
-          k8s-app: kube-dns
-    {{- range $.Values.global.networkPolicies.allowedDNSCIDRs }}
-    - ipBlock:
-        cidr: {{ . }}
+          {{- toYaml (required (printf "networkPolicies.selectors.%s is required" $destination.name) (index $map.selectors $destination.name)) | nindent 10 }}
+      {{- if eq (toString $destination.namespaces) "all" }}
+      namespaceSelector: {}
+      {{- end }}
     {{- end }}
-    ports:
-    - protocol: UDP
-      port: 53
-    - protocol: TCP
-      port: 53
-  - to:
-    - ipBlock:
-        cidr: 0.0.0.0/0
-        except:
-        - 169.254.0.0/16
-        {{- toYaml $blockedCIDRs | nindent 8 }}
-  {{- range concat ($policy.except | default list) (index $.Values.global.networkPolicies.except $workload | default list) }}
-  - to:
-    {{- if hasKey $map.selectors . }}
-    - namespaceSelector: {}
-      podSelector:
-        matchLabels:
-          {{- toYaml (index $map.selectors .) | nindent 10 }}
-    {{- else if hasKey $.Values.global.networkPolicies.ranges . }}
-    {{- $range := index $.Values.global.networkPolicies.ranges . }}
-    {{- range $range.cidrs }}
-    - ipBlock:
-        cidr: {{ . }}
-    {{- end }}
-    {{- with $range.ports }}
-    ports:
-    {{- range . }}
-    - protocol: TCP
-      port: {{ . }}
-    {{- end }}
-    {{- end }}
-    {{- else }}
-    {{- fail (printf "networkPolicies: %s excepts %q, which is neither a selector nor a range" $workload .) }}
-    {{- end }}
+  {{- if has "postgresql" $destinations }}
+  {{- include "networkPolicies.postgresRangeRule" $ | trim | nindent 2 }}
   {{- end }}
-{{- end }}
 {{- end }}
 {{- end }}

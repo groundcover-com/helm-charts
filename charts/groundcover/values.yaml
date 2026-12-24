@@ -138,9 +138,9 @@ global:
   networkPolicies:
     blockedCIDRs: []
     allowedDNSCIDRs: []
-    skipWorkloads: {}
     ranges: {}
-    except: {}
+    egress:
+      workloads: {}
     ingress:
       workloads: {}
       from: {}

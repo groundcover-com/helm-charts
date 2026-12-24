@@ -113,301 +113,40 @@ selectors:
   vmstorage:
     app.kubernetes.io/name: vmstorage
 egress:
-  agent-service:
-    block:
-    - internal
-    except:
-    - comm-hub
-    - fleet-manager
-    - investigation-service
-    - postgres
-    - postgresql
-    {{- if .Values.router.enabled }}
-    - router
-    {{- end }}
-    - sensor
-    - temporal
-  ai-o11y-inference:
-    block:
-    - internal
-    except:
-    - postgres
-    - postgresql
-    - sensor
   ai-o11y-service:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - comm-hub
-    - kong-internal
-    - postgres
-    - postgresql
-    - sensor
-    - vector
+  - clickhouse
+  - comm-hub
+  - kong-internal
+  - postgresql
+  - name: sensor
+    namespaces: all
+  - vector
   autoinfra-algo:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - sensor
+  - clickhouse
+  - name: sensor
+    namespaces: all
   autoinfra-config:
-    block:
-    - internal
-    except:
-    - db-manager
-    - fleet-manager
-    - postgres
-    - postgresql
+  - fleet-manager
+  - postgresql
+  - name: sensor
+    namespaces: all
   autoinfra-recommendations:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - fleet-manager
-    - ingestor
-    - sensor
-  bucket-streamer:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - clickhouse-standby
-    - postgres
-    - postgresql
+  - clickhouse
+  - fleet-manager
+  - ingestor
+  - name: sensor
+    namespaces: all
   clickhouse-proxy:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - clickhouse-standby
-  comm-hub:
-    block:
-    - internal
-    except:
-    - agent-service
-    - ingestor
-    - metrics-ingester
-    - postgres
-    - postgresql
-    {{- if .Values.router.enabled }}
-    - router
-    {{- end }}
-    - sensor
-    - temporal
-  db-manager:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - clickhouse-standby
-    - postgres
-    - postgresql
-    - sensor
-  dispatch-center:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - clickhouse-proxy
-    - comm-hub
-    - fleet-manager
-    - ingestor
-    - metrics-ingester
-    - monitors-service
-    - postgres
-    - postgresql
-    - sensor
-    - temporal
-  export-service:
-    block:
-    - internal
-  fleet-manager:
-    block:
-    - internal
-    except:
-    - postgres
-    - postgresql
-    - sensor
-  ingestor:
-    block:
-    - internal
-    except:
-    - fleet-manager
-    - kong-internal
-    - metrics-ingester
-    - vector
-    - victoria-metrics-agent
-  integrations-agent:
-    block:
-    - internal
-    except:
-    - fleet-manager
-    - ingestor
-    - kong
-    - metrics-ingester
-    - opentelemetry-collector
-    - sensor
-    - synthetics-worker
-    - vector
-  investigation-service:
-    block:
-    - internal
-    except:
-    - agent-service
-    - comm-hub
-    - ingestor
-    - metrics-ingester
-    - postgres
-    - postgresql
-    - sensor
-  keep:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - clickhouse-proxy
-    - keep
-    - kubernetes-api
-    - postgres
-    - postgresql
-    - victoria-metrics
-    - vmauth
-    - vmselect
-  kong:
-    block:
-    - internal
-    except:
-    - fleet-manager
-    - ingestor
-    - kubernetes-api
-    - metrics-ingester
-    - monitors-service
-    - portal
-    - queue
-    {{- if .Values.router.enabled }}
-    - router
-    {{- end }}
-    - vector
-  kong-internal:
-    block:
-    - internal
-    except:
-    - ingestor
-    - kubernetes-api
-    - vector
-  metrics-aggregator:
-    block:
-    - internal
-    except:
-    - fleet-manager
-    - kong-internal
-    - metrics-ingester
-    - vector
-    - victoria-metrics
-    - victoria-metrics-agent
-    - vmagent
-    - vmauth
+  - clickhouse
+  - clickhouse-standby
   metrics-ingester:
-    block:
-    - internal
-    except:
-    - metrics-aggregator
-  monitors-manager:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - clickhouse-proxy
-    - keep
-    - kubernetes-api
-    - opentelemetry-collector
-    - postgres
-    - postgresql
-    - vector
-    - victoria-metrics
-    - vmauth
-    - vmselect
+  - metrics-aggregator
+  - vmagent
   monitors-service:
-    block:
-    - internal
-    except:
-    - comm-hub
-    - db-manager
-    - postgres
-    - postgresql
-    - sensor
-  opentelemetry-collector:
-    block:
-    - internal
-    except:
-    - ingestor
-  portal:
-    block:
-    - internal
-    except:
-    - agent-service
-    - ai-o11y-inference
-    - ai-o11y-service
-    - autoinfra-config
-    - clickhouse
-    - clickhouse-proxy
-    - comm-hub
-    - db-manager
-    - dispatch-center
-    - export-service
-    - fleet-manager
-    - ingestor
-    - integrations-agent
-    - investigation-service
-    - keep
-    - kong
-    - kubernetes-api
-    - metrics-ingester
-    - monitors-manager
-    - monitors-service
-    {{- if .Values.router.enabled }}
-    - router
-    {{- end }}
-    - sensor
-    - victoria-metrics
-    - vmauth
-    - vmselect
-  postgresql:
-    block:
-    - internal
-    except:
-    - postgresql
-  queue:
-    block:
-    - internal
-  queue-bucket-streamer:
-    block:
-    - internal
-    except:
-    - ingestor
-    - kong-internal
-    - postgres
-    - postgresql
-  synthetics-worker:
-    block:
-    - internal
-  temporal:
-    block:
-    - internal
-    except:
-    - postgres
-    - postgresql
-    - temporal
-  vector:
-    block:
-    - internal
-    except:
-    - clickhouse
-    - metrics-ingester
-  victoria-metrics:
-    block:
-    - internal
+  - comm-hub
+  - postgresql
+  - name: sensor
+    namespaces: all
 ingress:
   agent-service:
     ports: [8080]
@@ -795,5 +534,45 @@ ingress:
 {{- define "networkPolicies.requireCIDR" -}}
 {{- if not (regexMatch `^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]|[12][0-9]|3[0-2])$` (toString .cidr)) }}
 {{- fail (printf "networkPolicies.%s: %q is not an IPv4 CIDR" .path (toString .cidr)) }}
+{{- end }}
+{{- end -}}
+
+{{- define "networkPolicies.dnsRule" -}}
+- to:
+  - namespaceSelector: {}
+    podSelector:
+      matchLabels:
+        k8s-app: kube-dns
+  {{- range .Values.global.networkPolicies.allowedDNSCIDRs }}
+  {{- include "networkPolicies.requireCIDR" (dict "path" "allowedDNSCIDRs" "cidr" .) }}
+  - ipBlock:
+      cidr: {{ . }}
+  {{- end }}
+  ports:
+  - protocol: UDP
+    port: 53
+  - protocol: TCP
+    port: 53
+{{- end -}}
+
+{{- define "networkPolicies.postgresRangeRule" -}}
+{{- $range := .Values.global.networkPolicies.ranges.postgres | default dict }}
+{{- if $range.cidrs }}
+- to:
+  {{- range $range.cidrs }}
+  {{- include "networkPolicies.requireCIDR" (dict "path" "ranges.postgres" "cidr" .) }}
+  - ipBlock:
+      cidr: {{ . }}
+  {{- end }}
+  ports:
+  {{- range required "networkPolicies.ranges.postgres.ports is empty" $range.ports }}
+  {{- if or (not (regexMatch `^[0-9]{1,5}$` (toString .))) (lt (int .) 1) (gt (int .) 65535) }}
+  {{- fail (printf "networkPolicies.ranges.postgres: %q is not a port" (toString .)) }}
+  {{- end }}
+  - protocol: TCP
+    port: {{ int . }}
+  {{- end }}
+{{- else if ne (include "postgresql.base.url" .) (printf "%s:5432" (include "postgresql.primary.fullname" .)) }}
+{{- fail "networkPolicies.ranges.postgres.cidrs is required: this backend's Postgres does not run as a chart pod" }}
 {{- end }}
 {{- end -}}
