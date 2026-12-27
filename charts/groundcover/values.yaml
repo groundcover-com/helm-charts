@@ -1378,6 +1378,32 @@ dbManager:
     favoriteAttributesLogsKeys: []
     # List of keys to use for favorite attributes on traces table
     favoriteAttributesTracesKeys: []
+    predefinedFavoriteAttributesTracesKeys:
+      - cicd.level
+      - cicd.commit.author.name
+      - cicd.pipeline.run.attempt
+      - cicd.pipeline.run.on_default_branch
+      - cicd.pipeline.run.trigger
+      - cicd.pipeline.run.triggering_actor
+      - cicd.pipeline.run.url.full
+      - cicd.pipeline.task.name
+      - cicd.pipeline.task.queue_seconds
+      - cicd.pipeline.task.step.name
+      - cicd.pipeline.task.step.number
+      - cicd.worker.labels
+      - cicd.tests.total
+      - cicd.tests.failed
+      - cicd.tests.errors
+      - cicd.test.classname
+      - cicd.test.collateral
+      - cicd.test.leaf
+      - test.case.name
+      - test.suite.name
+      - vcs.change.id
+      - vcs.owner.name
+      - vcs.ref.base.name
+      - vcs.ref.head.name
+      - vcs.ref.head.revision
   indexTiers: {}
     # Map of table types to index tier configurations
     # Currently supports: logs, traces
