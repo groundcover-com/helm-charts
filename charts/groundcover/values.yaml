@@ -700,6 +700,11 @@ agent:
             key: '{{ template "groundcover.apikeySecretKey" . }}'
             name: '{{ template "groundcover.apikeySecretName" . }}' 
   sensor:
+    piiObfuscation:
+      enabled: false
+      fingerprinting:
+        enabled: false
+      patterns: [secrets]
     cloudMetadata:
       enabled: true
     image:
