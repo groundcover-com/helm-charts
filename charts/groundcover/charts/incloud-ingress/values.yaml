@@ -82,6 +82,10 @@ kong:
 ## Kong Plugins for inCloud functionality
 datasource:
   enabled: false
+  clickhouse:
+    enabled: true
+  victoriaMetrics:
+    enabled: true
 
 ingress:
   annotations:

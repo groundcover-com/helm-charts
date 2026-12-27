@@ -82,3 +82,11 @@ app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
+
+{{- define "incloud-ingress.datasource.clickhouse.enabled" -}}
+{{- if and (eq (toString .Values.datasource.enabled) "true") (eq (toString .Values.datasource.clickhouse.enabled) "true") -}}true{{- end -}}
+{{- end }}
+
+{{- define "incloud-ingress.datasource.victoriaMetrics.enabled" -}}
+{{- if and (eq (toString .Values.datasource.enabled) "true") (eq (toString .Values.datasource.victoriaMetrics.enabled) "true") -}}true{{- end -}}
+{{- end }}

@@ -658,7 +658,7 @@ spec:
 {{- end }}
 ---
 
-{{- if .Values.datasource.enabled -}}
+{{- if include "incloud-ingress.datasource.clickhouse.enabled" . -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -692,9 +692,10 @@ spec:
                 name: {{ include "clickhouse.readHost" . }}
                 port:
                   name: http
+{{- end }}
 
---- 
-
+---
+{{- if include "incloud-ingress.datasource.victoriaMetrics.enabled" . }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
