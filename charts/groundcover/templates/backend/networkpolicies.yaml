@@ -62,5 +62,8 @@ spec:
   {{- if has "postgresql" $destinations }}
   {{- include "networkPolicies.postgresRangeRule" $ | trim | nindent 2 }}
   {{- end }}
+  {{- if has "box" $destinations }}
+  {{- required "networkPolicies.ranges.kubernetes-api.cidrs is required: Box metrics are found through the Kubernetes API" (include "networkPolicies.rangeRule" (dict "root" $ "name" "kubernetes-api") | trim) | nindent 2 }}
+  {{- end }}
 {{- end }}
 {{- end }}

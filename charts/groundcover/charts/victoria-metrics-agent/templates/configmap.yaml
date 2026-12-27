@@ -8,10 +8,14 @@ metadata:
 data:
   scrape.yml: |
     {{- range $k, $v := .Values.config }}
-    {{- if and (eq $k "scrape_configs") ($.Values.extraScrapeConfigs) }}
-    {{ dict $k (concat $v $.Values.extraScrapeConfigs) | toYaml | nindent 4 }}
-    {{- else }}
-    {{ dict $k $v | toYaml | nindent 4 }}
+    {{- if eq $k "scrape_configs" }}
+    {{- with $.Values.extraScrapeConfigs }}
+    {{- $v = concat $v . }}
     {{- end }}
+    {{- if include "box.scrapedBy" (dict "root" $ "collector" $.Chart.Name) }}
+    {{- $v = append $v (include "box.scrapeJob" $ | fromYaml) }}
+    {{- end }}
+    {{- end }}
+    {{ dict $k $v | toYaml | nindent 4 }}
     {{- end }}
 {{- end }}

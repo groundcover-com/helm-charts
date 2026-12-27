@@ -1,4 +1,35 @@
 global:
+  box:
+    metricsCollector: victoria-metrics-agent
+    metricsLabels: {}
+    image:
+      repository: "{{ .Values.global.origin.registry }}/box"
+      tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
+    instances: {}
+    defaults:
+      nameOverride: ""
+      bucket: ""
+      region: ""
+      prefix: ""
+      endpoint: ""
+      existingSecret: ""
+      nodeCount: 3
+      replication: 2
+      hold: 15m
+      round: 1m
+      storageClass: ""
+      size: 64Gi
+      diskBudget: ""
+      nodeResources:
+        requests: {cpu: 2, memory: 128Mi}
+        limits: {memory: 1Gi}
+      gatewayResources:
+        requests: {cpu: 1, memory: 128Mi}
+        limits: {memory: 1Gi}
+      goMemLimit: 800MiB
+      serviceAccountName: ""
+      nodeSelector: {}
+      tolerations: []
   workloadNameFrom: {}
   # Unified extra labels configuration for K8s metadata across all signals.
   # Replaces: customEntityTags, metricLabels, additionalMetricLabels, nodelabels.
@@ -2188,6 +2219,7 @@ integrationsAgent:
     tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
   debugExporters: false
   addStaleMarkerToCloudwatchMetric: true
+  refetchCloudwatchOnRestart: true
   additionalLabels:
   podLabels:
   podAnnotations:
@@ -4159,6 +4191,11 @@ standbyKeeper:
   priorityClassName:
 
 clickhouse: &primary
+  box:
+    instance: clickhouse
+    enabled: false
+    remoteCatalog: false
+    path: ""
   enabled: true
   shards: 1
   replicaCount: 1

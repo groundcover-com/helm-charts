@@ -35,6 +35,9 @@ data:
     StopMigrationOnFailure:
     {{- end }}
     FeatureFlags:
+      {{- if and (.Values.clickhouse.box).enabled .Values.clickhouse.box.remoteCatalog }}
+      s3_remote_catalog: true
+      {{- end }}
       autonomous_infrastructure: {{ .Values.global.autonomousInfrastructure.enabled }}
       logs_main_merge_table: {{ (.Values.global.clickhouse.logsMainMergeTable | default dict).enabled | default false }}
       traces_main_merge_table: {{ (.Values.global.clickhouse.tracesMainMergeTable | default dict).enabled | default false }}
@@ -161,6 +164,10 @@ data:
       {{- (include "clickhouse.extraShardsList" .) | nindent 6  }}
     {{- if (.Values.global.clickhouse.ha | default dict).enabled }}
     StandbyCluster:
+      {{- $standbyBox := (index .Values "clickhouse-standby").box }}
+      {{- if and ($standbyBox).enabled $standbyBox.remoteCatalog }}
+      S3RemoteCatalog: true
+      {{- end }}
       Host: {{ include "clickhouse.standby.shard0Name" . | trim }}
       ExtraShards:
         {{- (include "clickhouse.standby.extraShardsList" .) | nindent 8 }}

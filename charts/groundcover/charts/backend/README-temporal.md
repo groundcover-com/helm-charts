@@ -14,8 +14,7 @@ global:
 backend:
   temporalConfig:
     postgres:
-      host: "NONE"  # Using NONE means read from secret
-      port: 5432
+      host: "NONE"  # Read the host and port from the secret
       database: temporal
       username: postgres
       secret:
@@ -42,9 +41,15 @@ backend:
                 name: "managed-postgres-credentials"
                 key: "host"
           - name: TEMPORAL_STORE_PORT
-            value: "5432"
+            valueFrom:
+              secretKeyRef:
+                name: "managed-postgres-credentials"
+                key: "port"
           - name: TEMPORAL_VISIBILITY_PORT
-            value: "5432"
+            valueFrom:
+              secretKeyRef:
+                name: "managed-postgres-credentials"
+                key: "port"
           - name: TEMPORAL_STORE_DATABASE
             value: "temporal"
           - name: TEMPORAL_VISIBILITY_DATABASE
@@ -76,7 +81,7 @@ backend:
 
 The secret must contain:
 - `host`: PostgreSQL hostname
-- `port`: PostgreSQL port (optional if using default 5432)
+- `port`: PostgreSQL port
 - `username`: Database username (optional if using default postgres)
 - `password`: Database password
 

@@ -82,11 +82,22 @@ spec:
       to:
         - podSelector:
             matchLabels: {{- include "common.labels.matchLabels" ( dict "customLabels" .Values.commonLabels "context" $ ) | nindent 14 }}
+    {{- if (.Values.box).enabled }}
+    - ports:
+        - port: 9100
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "box.name" (dict "root" . "key" .Values.box.instance) | quote }}
+    {{- end }}
     {{- if .Values.networkPolicy.extraEgress }}
     {{- include "common.tplvalues.render" ( dict "value" .Values.networkPolicy.extraEgress "context" $ ) | nindent 4 }}
     {{- end }}
   {{- end }}
   ingress:
+    {{- if and (.Values.box).enabled (include "box.metricsEnabled" .) }}
+    {{- include "box.metricsIngress" . | nindent 4 }}
+    {{- end }}
     - ports:
         - port: {{ $.Values.containerPorts.http }}
         - port: {{ $.Values.containerPorts.tcp }}

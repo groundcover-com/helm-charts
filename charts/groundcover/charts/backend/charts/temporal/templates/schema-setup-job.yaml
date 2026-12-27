@@ -57,7 +57,15 @@ spec:
           value: {{ .Values.temporalConfig.postgres.host | quote }}
           {{- end }}
         - name: SQL_PORT
+          {{- if eq .Values.temporalConfig.postgres.host "NONE" }}
+          valueFrom:
+            secretKeyRef:
+              name: {{ .Values.temporalConfig.postgres.secret.name | quote }}
+              key: {{ .Values.temporalConfig.postgres.secret.portKey | quote }}
+              optional: true
+          {{- else }}
           value: {{ .Values.temporalConfig.postgres.port | quote }}
+          {{- end }}
         - name: SQL_USER
           {{- if eq .Values.temporalConfig.postgres.username "NONE" }}
           valueFrom:
@@ -86,6 +94,7 @@ spec:
         args:
         - |
           set -e
+          SQL_PORT="${SQL_PORT:-{{ .Values.temporalConfig.postgres.port }}}"
 {{ .Files.Get "files/assert-schema.sh" | indent 10 }}
 
           echo "Checking admin-tools image for required schema versions..."

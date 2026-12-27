@@ -1,0 +1,138 @@
+{{- $seen := dict }}
+{{- range $key, $instance := (.Values.global.box).instances }}
+{{- if $instance.enabled }}
+{{- $box := include "box.instance" (dict "root" $ "key" $key) | fromYaml }}
+{{- $name := $box.name }}
+{{- if or (gt (len $name) 52) (not (regexMatch "^[a-z]([-a-z0-9]*[a-z0-9])?$" $name)) }}
+{{- fail "Box name must be a DNS label starting with a letter, at most 52 characters" }}
+{{- end }}
+{{- if hasKey $seen $name }}
+{{- fail "Box instances must have unique names" }}
+{{- end }}
+{{- range $interval := list $box.round $box.hold }}
+{{- if not (regexMatch "^[1-9][0-9]*(ms|s|m|h)$" (toString $interval)) }}
+{{- fail "Box hold and round must each be a positive interval" }}
+{{- end }}
+{{- end }}
+{{- range $other := $seen }}
+{{- if and (eq $other.bucket $box.bucket) (or (hasPrefix $box.prefix $other.prefix) (hasPrefix $other.prefix $box.prefix)) }}
+{{- fail "Box instances cannot own overlapping prefixes in one bucket" }}
+{{- end }}
+{{- end }}
+{{- $_ := set $seen $name $box }}
+{{- if or (not (regexMatch "^[1-9][0-9]*$" (toString $box.nodeCount))) (not (regexMatch "^[1-9][0-9]*$" (toString $box.replication))) (gt (int $box.replication) (int $box.nodeCount)) }}
+{{- fail "box.replication must be between 1 and nodeCount" }}
+{{- end }}
+{{- if or (not (regexMatch "^[a-z0-9][a-z0-9.-]*$" $box.bucket)) (not (regexMatch "^([a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)+$" $box.prefix)) }}
+{{- fail "box requires a bucket and a relative prefix ending in /" }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: {{ $name | quote }}
+  ports:
+    - name: http
+      port: 9100
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  serviceName: {{ $name | quote }}
+  replicas: {{ $box.nodeCount }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name | quote }}
+  template:
+    metadata:
+      labels:
+        {{- mergeOverwrite (include "groundcover.labels" $ | fromYaml) (dict "app.kubernetes.io/name" $name "app.kubernetes.io/component" "box") | toYaml | nindent 8 }}
+    spec:
+      {{- include "box.pod" (dict "root" $ "box" $box) | nindent 6 }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: {{ $name | quote }}
+      containers:
+        - name: box-node
+          {{- include "box.container" (set (deepCopy $box) "resources" $box.nodeResources) | nindent 10 }}
+            - name: POD_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+          args:
+            - node
+            - -ordinal=$(POD_INDEX)
+            - -data-dir=/data
+            - -disk-budget={{ $box.diskBudget }}
+            {{- include "box.args" $box | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /v1/health
+              port: 9100
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with $box.storageClass }}
+        storageClassName: {{ . | quote }}
+        {{- end }}
+        resources:
+          requests:
+            storage: {{ $box.size }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name | quote }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $.Release.Namespace }}
+  labels: {{- include "groundcover.labels" $ | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name | quote }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              groundcover.com/box-client: {{ $name | quote }}
+      ports:
+        - port: 9100
+    {{- if $box.metrics }}
+    {{- include "box.metricsIngress" $ | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- end }}

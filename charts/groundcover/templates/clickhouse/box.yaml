@@ -1,0 +1,19 @@
+{{- $primary := (.Values.clickhouse).box }}
+{{- $standby := (index .Values "clickhouse-standby").box }}
+{{- $usePrimary := and .Values.global.backend.enabled ($primary).enabled }}
+{{- $useStandby := and (.Values.global.clickhouse.ha).enabled ($standby).enabled }}
+{{- if and $usePrimary $useStandby (eq $primary.instance $standby.instance) (or (empty $primary.path) (empty $standby.path) (eq $primary.path $standby.path)) }}
+{{- fail "Box clients must use distinct non-empty clickhouse.box.path and clickhouse-standby.box.path directories" }}
+{{- end }}
+{{- if and (or $usePrimary $useStandby) .Values.clickhouse.coldVolume }}
+{{- fail "clickhouse.coldVolume cannot be used with box.enabled on the primary or standby" }}
+{{- end }}
+{{- range $name := list "clickhouse" "clickhouse-standby" }}
+{{- with index $.Subcharts $name }}
+{{- if (.Values.box).enabled }}
+{{- $box := include "box.instance" (dict "root" $ "key" .Values.box.instance) | fromYaml }}
+---
+{{ include "clickhouse.statefulsets" (merge (dict "Box" $box) .) }}
+{{- end }}
+{{- end }}
+{{- end }}

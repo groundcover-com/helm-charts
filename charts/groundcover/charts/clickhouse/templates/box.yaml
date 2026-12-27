@@ -1,0 +1,22 @@
+{{- if (.Values.box).enabled }}
+{{- $box := .Values.box }}
+{{- if and $box.remoteCatalog (or .Values.persistence.enabled .Values.keeper.enabled) }}
+{{- fail "clickhouse.box.remoteCatalog requires clickhouse.persistence.enabled=false and clickhouse.keeper.enabled=false" }}
+{{- end }}
+{{- if not (or $box.remoteCatalog .Values.persistence.enabled) }}
+{{- fail "clickhouse.box requires clickhouse.persistence.enabled=true or clickhouse.box.remoteCatalog=true" }}
+{{- end }}
+{{- $version := regexFind "^[0-9]+[.][0-9]+" (toString .Values.image.tag) }}
+{{- if or (not $version) (semverCompare "<26.10" $version) }}
+{{- fail "clickhouse.box requires ClickHouse 26.10 or newer for hard links and schema migrations" }}
+{{- end }}
+{{- if or (ne (int .Values.shards) 1) (ne (int .Values.replicaCount) 1) }}
+{{- fail "clickhouse.box requires one ClickHouse server per prefix" }}
+{{- end }}
+{{- if or (not .Values.extraOverrides) .Values.extraOverridesConfigmap }}
+{{- fail "clickhouse.box requires chart-managed extraOverrides" }}
+{{- end }}
+{{- if and $box.path (not (regexMatch "^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/$" $box.path)) }}
+{{- fail "clickhouse.box.path must be one relative directory ending in /" }}
+{{- end }}
+{{- end }}

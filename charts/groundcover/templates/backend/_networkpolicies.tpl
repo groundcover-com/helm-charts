@@ -14,6 +14,8 @@ selectors:
     app: autoinfra-mutator
   autoinfra-recommendations:
     app: autoinfra-recommendations
+  box:
+    app.kubernetes.io/component: box
   bucket-streamer:
     app: bucket-streamer
   clickhouse:
@@ -140,6 +142,11 @@ egress:
   - clickhouse
   - clickhouse-standby
   metrics-ingester:
+  {{- if include "box.scrapedBy" (dict "root" . "collector" "metrics-ingester") }}
+  - box
+  - clickhouse
+  - clickhouse-standby
+  {{- end }}
   - metrics-aggregator
   - vmagent
   monitors-service:
@@ -177,6 +184,10 @@ ingress:
     builtin: clickhouse
     from:
     {{- include "networkPolicies.clickhouseCallers" . | nindent 4 }}
+    {{- if and ((.Values.clickhouse).box).enabled (include "box.metricsEnabled" .) }}
+    - name: {{ .Values.global.box.metricsCollector }}
+      ports: [9102]
+    {{- end }}
   clickhouse-keeper:
     from:
     - name: clickhouse
@@ -196,6 +207,10 @@ ingress:
     builtin: clickhouse-standby
     from:
     {{- include "networkPolicies.clickhouseCallers" . | nindent 4 }}
+    {{- if and ((index .Values "clickhouse-standby").box).enabled (include "box.metricsEnabled" .) }}
+    - name: {{ .Values.global.box.metricsCollector }}
+      ports: [9102]
+    {{- end }}
   clickhouse-standby-keeper:
     from:
     - name: clickhouse-standby
@@ -555,23 +570,31 @@ ingress:
     port: 53
 {{- end -}}
 
-{{- define "networkPolicies.postgresRangeRule" -}}
-{{- $range := .Values.global.networkPolicies.ranges.postgres | default dict }}
+{{- define "networkPolicies.rangeRule" -}}
+{{- $path := printf "ranges.%s" .name }}
+{{- $range := index .root.Values.global.networkPolicies.ranges .name | default dict }}
 {{- if $range.cidrs }}
 - to:
   {{- range $range.cidrs }}
-  {{- include "networkPolicies.requireCIDR" (dict "path" "ranges.postgres" "cidr" .) }}
+  {{- include "networkPolicies.requireCIDR" (dict "path" $path "cidr" .) }}
   - ipBlock:
       cidr: {{ . }}
   {{- end }}
   ports:
-  {{- range required "networkPolicies.ranges.postgres.ports is empty" $range.ports }}
+  {{- range required (printf "networkPolicies.%s.ports is empty" $path) $range.ports }}
   {{- if or (not (regexMatch `^[0-9]{1,5}$` (toString .))) (lt (int .) 1) (gt (int .) 65535) }}
-  {{- fail (printf "networkPolicies.ranges.postgres: %q is not a port" (toString .)) }}
+  {{- fail (printf "networkPolicies.%s: %q is not a port" $path (toString .)) }}
   {{- end }}
   - protocol: TCP
     port: {{ int . }}
   {{- end }}
+{{- end }}
+{{- end -}}
+
+{{- define "networkPolicies.postgresRangeRule" -}}
+{{- $rule := include "networkPolicies.rangeRule" (dict "root" . "name" "postgres") | trim }}
+{{- if $rule }}
+{{- $rule }}
 {{- else if ne (include "postgresql.base.url" .) (printf "%s:5432" (include "postgresql.primary.fullname" .)) }}
 {{- fail "networkPolicies.ranges.postgres.cidrs is required: this backend's Postgres does not run as a chart pod" }}
 {{- end }}
