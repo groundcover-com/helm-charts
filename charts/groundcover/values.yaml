@@ -154,7 +154,9 @@ global:
   aiO11yService:
     enabled: true
     workerEnabled: false
-    goalsWriteOnce: false
+    # Wait for db-manager to switch the readers before enabling the worker.
+    # Set false only when rolling back with v1 readers.
+    goalsWriteOnce: true
   # Turns monitors v2 on for this backend: v1 monitor writes also write v2, and a v2 failure fails the v1 write.
   # Don't turn it off and on again: v1 changes made while off never reach v2.
   monitorsService:
