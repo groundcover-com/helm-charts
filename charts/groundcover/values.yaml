@@ -646,6 +646,11 @@ agent:
   ottlIdentityKey:
     enabled: false
     existingSecret: ""
+  # Run Smudge inside the sensor container for obfuscate_genai(). When disabled,
+  # the rule removes GenAI content. Both standard and FIPS Linux images include Smudge.
+  # Not supported on GKE Autopilot.
+  smudge:
+    enabled: false
   additionalLabels:
   podLabels:
   additionalAnnotations:
@@ -2370,6 +2375,7 @@ ingestor:
   logBatchSendQueuePodMemoryPercentage: 3
   # Overrides the top-level logBatchSize while parallel log processing is enabled.
   logBatchSize: 4194304 # 4MB
+  otelTracesAsLogs: auto
   additionalLabels:
   additionalAnnotations:
   podLabels:

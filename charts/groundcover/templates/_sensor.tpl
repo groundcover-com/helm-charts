@@ -30,7 +30,12 @@ metricIngestor:
 {{- end -}}
 
 {{- define "groundcover.sensor.otelTracesAsLogs" -}}
-{{- ne (lower (toString (dig "otelTracesAsLogs" true .sensorValues))) "false" -}}
+{{- $value := lower (toString (dig "otelTracesAsLogs" true .sensorValues)) -}}
+{{- if eq $value "auto" -}}
+{{- not (and (not .Values.global.vector.tracesAsLogs.otlp.overrideHttpURL) (include "vector.useLocalVector" .) (include "vector.nativeTracesRouted" .)) -}}
+{{- else -}}
+{{- ne $value "false" -}}
+{{- end -}}
 {{- end -}}
 
 {{- define "groundcover.sensor.traces.otlp.http.url" -}}

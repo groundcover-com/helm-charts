@@ -8,7 +8,7 @@
 {{- if eq .path $traceRowsPath }}{{ $traceRowsRouted = true }}{{ end }}
 {{- end }}
 {{- end }}
-{{- if and (dig "internalIngress" "enabled" false $ingestor) (eq (include "groundcover.sensor.otelTracesAsLogs" (dict "sensorValues" $ingestor)) "false") (not $traceRowsRouted) }}
+{{- if and (dig "internalIngress" "enabled" false $ingestor) (eq (include "groundcover.sensor.otelTracesAsLogs" (merge (dict "sensorValues" $ingestor) .)) "false") (not $traceRowsRouted) }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
