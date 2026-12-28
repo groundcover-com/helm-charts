@@ -1,20 +1,4 @@
-{{- $hasClickhouseSecrets := false }}
-{{- $hasAuthorizedSecrets := false }}
-{{- if .Values.integrationsAgent.targets }}
-{{- if .Values.integrationsAgent.targets.clickhouseQueryLog }}
-  {{- range .Values.integrationsAgent.targets.clickhouseQueryLog }}
-    {{- if .passwordFromSecret }}
-      {{- if .passwordFromSecret.name }}
-        {{- $hasClickhouseSecrets = true }}
-      {{- end }}
-    {{- end }}
-  {{- end }}
-{{- end }}
-{{- end }}
 {{- if .Values.integrationsAgent.authorizedSecrets }}
-  {{- $hasAuthorizedSecrets = true }}
-{{- end }}
-{{ if or $hasClickhouseSecrets $hasAuthorizedSecrets }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:

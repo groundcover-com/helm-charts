@@ -3,8 +3,8 @@ global:
     metricsCollector: victoria-metrics-agent
     metricsLabels: {}
     image:
-      repository: "{{ .Values.global.origin.registry }}/box"
-      tag: "{{ default .Chart.AppVersion .Values.global.origin.tag }}"
+      repository: public.ecr.aws/groundcovercom/box
+      tag: "0.0.2"
     instances: {}
     defaults:
       nameOverride: ""
