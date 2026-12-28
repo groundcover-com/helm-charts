@@ -54,7 +54,7 @@
 {{- $v := .Values.fleetManager.secretEncryption -}}
 {{- if $v.existingSecret -}}
 {{- $secret := (lookup "v1" "Secret" .Release.Namespace $v.existingSecret | default dict) -}}
-checksum/secret-encryption: {{ (get $secret "data") | default dict | toJson | printf "%s/%s" $v.existingSecret | sha256sum }}
+checksum/secret-encryption: {{ (get $secret "data") | default dict | toJson | printf "%s/%s/%s" $v.existingSecret (include "fleet-manager.secretEncryption.rotationText" $v.rotation) | sha256sum }}
 {{- else if eq (include "fleet-manager.secretEncryption.generates" .) "true" -}}
 checksum/secret-encryption: {{ include "fleet-manager.secretEncryption.generatedKeys" . | sha256sum }}
 {{- end -}}
@@ -74,4 +74,15 @@ checksum/secret-encryption: {{ include "fleet-manager.secretEncryption.generated
       name: {{ include "fleet-manager.secretEncryption.secretName" . | quote }}
       key: previous-key
       optional: true
+- name: GC_SECRET_ENCRYPTION_ROTATION
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "fleet-manager.secretEncryption.secretName" . | quote }}
+      key: rotation
+      optional: true
+- name: GC_SECRET_ENCRYPTION_LIVE_FILE
+  value: /etc/secret-encryption-live/rotation
+{{- end -}}
+{{- define "fleet-manager.secretEncryption.liveName" -}}
+    {{- printf "%s-fleet-manager-encryption-live" .Release.Name | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
