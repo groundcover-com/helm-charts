@@ -703,9 +703,9 @@ agent:
             name: '{{ template "groundcover.apikeySecretName" . }}' 
   sensor:
     piiObfuscation:
-      enabled: false
+      enabled: true
       fingerprinting:
-        enabled: false
+        enabled: true
       patterns: [secrets]
     cloudMetadata:
       enabled: true
