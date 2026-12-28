@@ -28,6 +28,8 @@ data:
       {{- end }}
       <merge_tree>
         <storage_policy>box</storage_policy>
+        <min_level_for_full_part_storage>2</min_level_for_full_part_storage>
+        <min_level_for_wide_part>2</min_level_for_wide_part>
       </merge_tree>
       <storage_configuration>
         <disks>

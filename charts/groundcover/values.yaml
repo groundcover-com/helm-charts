@@ -2944,6 +2944,10 @@ fleetManager:
     skipMigrations: false
     migrationsPath: "/migrations"
     cacheRefreshInterval: 2s
+  secretEncryption:
+    existingSecret: ""
+    rotation: ""
+    completedRotation: ""
 
 
 # BE-2460: monitors-service is the Monitors v2 write service. Skeleton only for

@@ -35,6 +35,9 @@ spec:
         {{- if ne (include "fleet-manager.serviceAuth.mode" .) "off" }}
         {{- include "serviceAuth.checksum" . | nindent 8 }}
         {{- end }}
+        {{- with include "fleet-manager.secretEncryption.checksum" . }}
+        {{- . | nindent 8 }}
+        {{- end }}
         {{- if .Values.fleetManager.additionalAnnotations }}
 {{ toYaml .Values.fleetManager.additionalAnnotations | indent 8 }}
         {{- end }}
@@ -87,6 +90,7 @@ spec:
             secretKeyRef:
               name: {{ include "postgresql.secretName" . }}
               key: {{ include "postgresql.adminPasswordKey" . }}
+        {{- include "fleet-manager.secretEncryption.env" . | nindent 8 }}
         {{- if eq (include "quotas.enabled" .) "true" }}
         - name: GC_QUOTAS_CLICKHOUSE_PASSWORD
           valueFrom:
