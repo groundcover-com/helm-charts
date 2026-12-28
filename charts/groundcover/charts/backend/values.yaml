@@ -28,8 +28,8 @@ postgresql:
     enabled: true
     image:
       registry: public.ecr.aws/groundcovercom
-      repository: bitnami/os-shell
-      tag: 11-debian-11-r91
+      repository: tools
+      tag: latest-20261228
   primary:
     containerSecurityContext:
       enabled: false

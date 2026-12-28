@@ -478,7 +478,7 @@ global:
     cluster:
       image:
         repository: "{{ .Values.global.origin.registry }}/cloudnative-pg/postgres"
-        tag: 18-system-20261022-1 
+        tag: 18-system-20261228-1
       use: false
       enabled: false
       instances: 3
@@ -4145,7 +4145,7 @@ keeper: &keeperDefaults
   terminationGracePeriodSeconds: 30
   image:
     repository: public.ecr.aws/groundcovercom/clickhouse/clickhouse-keeper
-    tag: "26.3.13-20260617-1"
+    tag: "26.3-20261228-1"
     pullPolicy: IfNotPresent
   initContainer: {}
   ports:
@@ -4248,8 +4248,8 @@ clickhouse: &primary
     enabled: true
     image:
       registry: public.ecr.aws/groundcovercom
-      repository: bitnami/os-shell
-      tag: 11-debian-11-r91
+      repository: tools
+      tag: latest-20261228
   keeper:
     enabled: true
   zookeeper:
@@ -4480,7 +4480,7 @@ clickhouseProxy:
   image:
     registry: ""
     repository: haproxytech/haproxy-alpine
-    tag: "3.0.26-20260827-1"
+    tag: "3.0-20261228-1"
     pullPolicy: IfNotPresent
   # No built-in auth.
   runtimeApi:
@@ -6945,7 +6945,7 @@ kube-state-metrics:
 victoria-metrics-operator:
   image:
     registry: public.ecr.aws/groundcovercom  
-    tag: v0.75-20261106-1
+    tag: v0.75-20261227-1
   enabled: false
   crds:
     upgrade:
