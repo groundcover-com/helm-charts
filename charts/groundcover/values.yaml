@@ -2668,7 +2668,7 @@ metricsAggregator:
     #   whenScaled: Retain
   image:
     repository: "{{ .Values.global.origin.registry }}/sensor"
-    tag: "1.13.165"
+    tag: "1.14.6"
   additionalLabels:
   additionalAnnotations:
   podLabels:
@@ -7239,7 +7239,7 @@ monitors-manager:
   image:
     registry: public.ecr.aws
     repository: groundcovercom/grafana-groundcover
-    tag: v0.0.64-grafana12.4.18
+    tag: v0.0.65-grafana12.4.18
   nameOverride: monitors-manager
   persistence:
     enabled: true
