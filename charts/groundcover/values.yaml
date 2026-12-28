@@ -1721,7 +1721,7 @@ bucketStreamer:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: bucket-streamer
-    tag: "0.0.12"
+    tag: "0.0.13"
     pullPolicy: IfNotPresent
   serviceAccount:
     # A dedicated ServiceAccount is created by default. To run under an existing
@@ -2075,7 +2075,7 @@ queueBucketStreamer:
   image:
     registry: public.ecr.aws/groundcovercom
     repository: bucket-streamer
-    tag: "0.0.12"
+    tag: "0.0.13"
     pullPolicy: IfNotPresent
   serviceAccount:
     create: true
@@ -3864,7 +3864,7 @@ commHub:
     namespace: "commhub"
     adminToolsImage:
       repository: public.ecr.aws/groundcovercom/temporalio/admin-tools
-      tag: "1.30-mini-20261222-1"
+      tag: "1.30-mini-20261228-1"
       pullPolicy: IfNotPresent
   cursorCloud:
     baseURL: "https://api.cursor.com"
