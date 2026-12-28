@@ -71,7 +71,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.14.7
+  tag: 1.14.8
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -382,7 +382,7 @@ grafana:
   image:
     registry: public.ecr.aws
     repository: groundcovercom/grafana-groundcover
-    tag: v0.0.64-grafana12.4.18
+    tag: v0.0.65-grafana12.4.18
   testFramework:
     enabled: false
   envValueFrom:
