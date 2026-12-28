@@ -98,25 +98,12 @@ spec:
     {{- if and (.Values.box).enabled (include "box.metricsEnabled" .) }}
     {{- include "box.metricsIngress" . | nindent 4 }}
     {{- end }}
+    {{- if and (.Values.box).enabled (include "box.profilingEnabled" .) }}
+    {{- include "box.profilingIngress" . | nindent 4 }}
+    {{- end }}
     - ports:
-        - port: {{ $.Values.containerPorts.http }}
-        - port: {{ $.Values.containerPorts.tcp }}
-        - port: {{ $.Values.containerPorts.mysql }}
-        - port: {{ $.Values.containerPorts.postgresql }}
-        - port: {{ $.Values.containerPorts.interserver }}
-        {{- if $.Values.tls.enabled }}
-        - port: {{ $.Values.containerPorts.tcpSecure }}
-        - port: {{ $.Values.containerPorts.https }}
-        {{- end }}
-        {{- if $.Values.keeper.enabled }}
-        - port: {{ $.Values.containerPorts.keeper }}
-        - port: {{ $.Values.containerPorts.keeperInter }}
-        {{- if $.Values.tls.enabled }}
-        - port : {{ $.Values.containerPorts.keeperSecure }}
-        {{- end }}
-        {{- end }}
-        {{- if $.Values.metrics.enabled }}
-        - port: {{ $.Values.containerPorts.metrics }}
+        {{- range include "clickhouse.ingressPorts" . | fromJsonArray }}
+        - port: {{ . }}
         {{- end }}
       {{- if not .Values.networkPolicy.allowExternal }}
       from:

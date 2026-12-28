@@ -256,3 +256,21 @@ clickhouse: No [Zoo]keeper
     using an external instance (--set zookeeper.servers )
 {{- end -}}
 {{- end -}}
+
+{{- define "clickhouse.ingressPorts" -}}
+{{- $p := .Values.containerPorts -}}
+{{- $ports := list $p.http $p.tcp $p.mysql $p.postgresql $p.interserver -}}
+{{- if .Values.tls.enabled -}}
+{{- $ports = concat $ports (list $p.tcpSecure $p.https) -}}
+{{- end -}}
+{{- if .Values.keeper.enabled -}}
+{{- $ports = concat $ports (list $p.keeper $p.keeperInter) -}}
+{{- if .Values.tls.enabled -}}
+{{- $ports = append $ports $p.keeperSecure -}}
+{{- end -}}
+{{- end -}}
+{{- if .Values.metrics.enabled -}}
+{{- $ports = append $ports $p.metrics -}}
+{{- end -}}
+{{- toJson $ports -}}
+{{- end -}}

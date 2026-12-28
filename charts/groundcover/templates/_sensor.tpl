@@ -731,18 +731,34 @@ apmIngestor:
         histogramBuckets: {{ dig "apmIngestor" "otel" "direct" "statsd" "histogramBuckets" (list) $sensorValues | toJson }}
         timerHistogramBuckets: {{ dig "apmIngestor" "otel" "direct" "statsd" "timerHistogramBuckets" (list) $sensorValues | toJson }}
 {{ end }}
+{{- $agentSensor := eq $sensorValues.serviceName "sensor" }}
+{{- $enabled := eq (include "telemetry.enabled" .) "true" }}
+{{- if $agentSensor }}
+{{- $enabled = and $enabled
+    (eq (lower (toString $sensorValues.pprof.enabled)) "true")
+    (eq (lower (toString $sensorValues.ingestionEnabled)) "true")
+    (eq (lower (toString (dig "receivers" "profiles" "enabled" false $sensorValues))) "true") }}
+{{- end }}
 pprof:
-  enabled: {{ include "telemetry.enabled" . }}
+  enabled: {{ $enabled }}
   cpuSamplingDuration: {{ $sensorValues.pprof.cpuSamplingDuration }}
   mutexProfiler:
     enabled: {{ dig "pprof" "mutexProfiler" "enabled" false $sensorValues }}
     fraction: {{ dig "pprof" "mutexProfiler" "fraction" 10 $sensorValues }}
+  {{- if $agentSensor }}
+  {{- if $enabled }}
+  pyroscopeUploader:
+    enabled: true
+    pushURL: {{ printf "http://127.0.0.1:%d" (int (dig "receivers" "profiles" "port" 8028 $sensorValues)) | quote }}
+  {{- end }}
+  {{- else }}
   httpUploader:
     enabled: {{ eq $sensorValues.pprof.uploaderType "http" }}
     pushURL: {{ printf "%s/upload/pprof" (include "telemetry.metrics.base.url" .) }}
   pyroscopeUploader:
     enabled: {{ eq $sensorValues.pprof.uploaderType "pyroscope" }}
     pushURL: {{ include "telemetry.metrics.base.url" . }}
+  {{- end }}
   backoffTicker:
     interval: {{ $sensorValues.pprof.backoffTicker.interval }}
     exponent: {{ $sensorValues.pprof.backoffTicker.exponent }}

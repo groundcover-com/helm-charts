@@ -1,5 +1,8 @@
 {{- if (.Values.box).enabled }}
 {{- $box := .Values.box }}
+{{- if and (include "box.profilingEnabled" .) (has "6060" (include "clickhouse.ingressPorts" . | fromJsonArray | toStrings)) }}
+{{- fail "ClickHouse port 6060 is reserved for Box profiling" }}
+{{- end }}
 {{- if and $box.remoteCatalog (or .Values.persistence.enabled .Values.keeper.enabled) }}
 {{- fail "clickhouse.box.remoteCatalog requires clickhouse.persistence.enabled=false and clickhouse.keeper.enabled=false" }}
 {{- end }}

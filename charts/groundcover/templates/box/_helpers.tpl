@@ -59,16 +59,23 @@
 {{- fail "global.box.metricsCollector must be victoria-metrics-agent or metrics-ingester" -}}
 {{- end -}}
 {{- $_ := set $box "metrics" (include "box.metricsEnabled" .root) -}}
+{{- $_ := set $box "profiling" (include "box.profilingEnabled" .root) -}}
 {{- $_ := set $box "image" (printf "%s:%s" $repository $tag) -}}
 {{- toYaml $box -}}
 {{- end -}}
 
 {{- define "box.container" -}}
 image: {{ .image | quote }}
-{{- if .metrics }}
+{{- if or .metrics .profiling }}
 ports:
+  {{- if .metrics }}
   - name: box-metrics
     containerPort: 9102
+  {{- end }}
+  {{- if .profiling }}
+  - name: box-pprof
+    containerPort: 6060
+  {{- end }}
 {{- end }}
 securityContext:
   runAsNonRoot: true
@@ -91,6 +98,9 @@ env:
 - -pprof=false
 {{- if .metrics }}
 - -metrics-listen=:9102
+{{- end }}
+{{- if .profiling }}
+- -pprof-listen=:6060
 {{- end }}
 - '-placement-pattern=^(?:.*/)?([^/]+)/[^/]+$'
 - {{ printf "-bucket=%s" (required "Box bucket is required" .bucket) | quote }}
@@ -153,6 +163,29 @@ startupProbe:
           app.kubernetes.io/instance: {{ .Release.Name }}
   ports:
     - port: 9102
+{{- end }}
+
+{{- define "box.profilingEnabled" -}}
+{{- if eq (toString ((.Values.global.box).profiling).enabled) "true" -}}true{{- end -}}
+{{- end }}
+
+{{- define "box.profilingAnnotations" -}}
+{{- range list "cpu" "goroutine" "memory" }}
+profiles.groundcover.com/{{ . }}.port: "6060"
+profiles.groundcover.com/{{ . }}.scrape: "true"
+{{- end }}
+{{- end }}
+
+{{- define "box.profilingIngress" -}}
+- from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: {{ .Values.global.box.profiling.sensorNamespace | default .Release.Namespace | quote }}
+      podSelector:
+        matchLabels:
+          app.kubernetes.io/name: sensor
+  ports:
+    - port: 6060
 {{- end }}
 
 {{- define "box.scrapedBy" -}}

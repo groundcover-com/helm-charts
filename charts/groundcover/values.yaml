@@ -2,6 +2,9 @@ global:
   box:
     metricsCollector: victoria-metrics-agent
     metricsLabels: {}
+    profiling:
+      enabled: false
+      sensorNamespace: ""
     image:
       repository: public.ecr.aws/groundcovercom/box
       tag: "0.0.2"
@@ -808,7 +811,7 @@ agent:
         # Maximum decoded sample rows per profile scrape or pprof upload (not native OTLP).
         # Applied after sample_types selection on scrapes. Zero uses 10000; negative values
         # are invalid. Higher values increase the per-request memory budget.
-        maxDecodedSampleRows: 10000
+        maxDecodedSampleRows: 20000
         minSamplePercent: 0.01
         exportBatchSize: 1000
         # Uncompressed bytes per profile export request; keep it under Vector's 100 MiB
@@ -1041,7 +1044,6 @@ agent:
             timerHistogramBuckets: []
     pprof:
       enabled: true
-      uploaderType: pyroscope
       cpuSamplingDuration: 60s
       backoffTicker:
         interval: 10s

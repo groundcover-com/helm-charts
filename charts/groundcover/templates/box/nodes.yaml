@@ -56,6 +56,10 @@ spec:
       app.kubernetes.io/name: {{ $name | quote }}
   template:
     metadata:
+      {{- if $box.profiling }}
+      annotations:
+        {{- include "box.profilingAnnotations" $ | trim | nindent 8 }}
+      {{- end }}
       labels:
         {{- mergeOverwrite (include "groundcover.labels" $ | fromYaml) (dict "app.kubernetes.io/name" $name "app.kubernetes.io/component" "box") | toYaml | nindent 8 }}
     spec:
@@ -133,6 +137,9 @@ spec:
         - port: 9100
     {{- if $box.metrics }}
     {{- include "box.metricsIngress" $ | nindent 4 }}
+    {{- end }}
+    {{- if $box.profiling }}
+    {{- include "box.profilingIngress" $ | nindent 4 }}
     {{- end }}
 {{- end }}
 {{- end }}
