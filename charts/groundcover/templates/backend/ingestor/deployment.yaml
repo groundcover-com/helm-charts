@@ -113,6 +113,13 @@ spec:
           protocol: TCP
         {{- end }}
         {{- if .Values.ingestor.healthProbe.enabled }}
+        startupProbe:
+          httpGet:
+            scheme: HTTP
+            path: /health
+            port: health-http
+          periodSeconds: 2
+          failureThreshold: 2147483647
         readinessProbe:
           httpGet:
             scheme: HTTP
@@ -153,23 +160,6 @@ spec:
 {{- if .Values.ingestor.priorityClassName }}
       priorityClassName: {{ .Values.ingestor.priorityClassName }}
 {{- end }}
-      initContainers:
-      {{- include "groundcover.initContainer.waitForEndpoint" (dict 
-          "root" $ 
-          "name" "check-metrics-ingestor-ready"
-          "env" .Values.agent.initContainers.checkMetrics.builtinEnv
-          "url" (include "metrics-ingester.write.http.url" .)
-          "expectedCode" "204"
-          "serviceName" "metrics ingestion endpoint"
-      ) | nindent 6 }}
-      {{- include "groundcover.initContainer.waitForEndpoint" (dict 
-          "root" $ 
-          "name" "check-ingestion-endpoint-ready"
-          "env" .Values.agent.initContainers.checkIngestion.builtinEnv
-          "url" (include "ingestion.health.http.url" .)
-          "expectedCode" "200"
-          "serviceName" "ingestion endpoint"
-      ) | nindent 6 }}
       volumes:
       - configMap:
           name: ingestor-config

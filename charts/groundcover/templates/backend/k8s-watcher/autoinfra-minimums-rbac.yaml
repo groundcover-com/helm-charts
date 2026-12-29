@@ -1,0 +1,60 @@
+{{- if .Values.global.agent.enabled }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ template "groundcover.fullname" . }}-autoinfra-minimums
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+    {{- if .Values.rbac.annotations }}
+{{ toYaml .Values.rbac.annotations | indent 4 }}
+    {{- end }}
+  labels:
+    {{- include "groundcover.labels" . | nindent 4 }}
+    {{- if .Values.rbac.labels }}
+{{ toYaml .Values.rbac.labels | indent 4 }}
+    {{- end }}
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  resourceNames:
+  - groundcover-autoinfra-minimums
+  verbs:
+  - get
+  - list
+  - watch
+  - update
+# Kubernetes can't limit create to a name, so this covers any ConfigMap in this namespace.
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  verbs:
+  - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ template "groundcover.fullname" . }}-autoinfra-minimums
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    groundcover_version: {{ default .Chart.AppVersion .Values.global.origin.tag }}
+    {{- if .Values.rbac.annotations }}
+{{ toYaml .Values.rbac.annotations | indent 4 }}
+    {{- end }}
+  labels:
+    {{- include "groundcover.labels" . | nindent 4 }}
+    {{- if .Values.rbac.labels }}
+{{ toYaml .Values.rbac.labels | indent 4 }}
+    {{- end }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ template "groundcover.fullname" . }}-autoinfra-minimums
+subjects:
+- kind: ServiceAccount
+  name: {{ include "k8s-watcher.serviceAccountName" . }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}

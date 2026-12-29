@@ -103,6 +103,9 @@ pipelines:
     {{- if $sensorValues.pipelines.metrics.aggregation }}
     aggregation:
       enabled: {{ $sensorValues.pipelines.metrics.aggregation.enabled }}
+      {{- with $sensorValues.pipelines.metrics.aggregation.labelsCleanupWindow }}
+      labelsCleanupWindow: {{ . }}
+      {{- end }}
       {{- if $sensorValues.pipelines.metrics.aggregation.configuration }}
       configuration:
         dedupInterval: {{ $sensorValues.pipelines.metrics.aggregation.configuration.dedupInterval }}

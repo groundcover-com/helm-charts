@@ -218,6 +218,13 @@ spec:
             protocol: TCP
           {{- end }}
           {{- if $sensorValues.healthProbe.enabled }}
+          startupProbe:
+            httpGet:
+              scheme: HTTP
+              path: /health
+              port: health-http
+            periodSeconds: 2
+            failureThreshold: 2147483647
           readinessProbe:
             httpGet:
               scheme: HTTP
@@ -302,23 +309,6 @@ spec:
       dnsPolicy: ClusterFirstWithHostNet
       hostNetwork: {{ default false .Values.agent.hostNetwork }}
       hostPID: true
-      initContainers:
-        {{- include "groundcover.initContainer.waitForEndpoint" (dict 
-            "root" $ 
-            "name" "check-ingestion-endpoint-ready"
-            "env" .Values.agent.initContainers.checkIngestion.builtinEnv
-            "url" (include "ingestion.health.http.url" .)
-            "expectedCode" "200"
-            "serviceName" "ingestion endpoint"
-        ) | nindent 8 }}
-        {{- include "groundcover.initContainer.waitForEndpoint" (dict 
-            "root" $ 
-            "name" "check-metrics-ingestor-ready"
-            "env" .Values.agent.initContainers.checkMetrics.builtinEnv
-            "url" (include "metrics-ingester.write.http.url" .)
-            "expectedCode" "204"
-            "serviceName" "VictoriaMetrics Agent"
-        ) | nindent 8 }}
       serviceAccountName: {{ include "sensor.fullname" . }}
 {{- if or (.Values.agent.priorityClassName) (.Values.agent.priorityClass.create) }}
   {{- if .Values.agent.priorityClassName }}

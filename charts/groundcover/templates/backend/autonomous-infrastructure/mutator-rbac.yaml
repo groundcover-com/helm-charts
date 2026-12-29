@@ -48,6 +48,16 @@ rules:
   - secrets
   verbs:
   - create
+- apiGroups:
+  - ""
+  resources:
+  - configmaps
+  resourceNames:
+  - groundcover-autoinfra-minimums
+  verbs:
+  - get
+  - list
+  - watch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

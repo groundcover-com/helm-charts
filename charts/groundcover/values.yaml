@@ -694,21 +694,6 @@ agent:
   hostNetwork: false
   monitoring:
     port: 9102
-  initContainers:  
-    checkIngestion:
-      builtinEnv:
-      - name: API_KEY
-        valueFrom:
-          secretKeyRef:
-            key: '{{ template "groundcover.apikeySecretKey" . }}'
-            name: '{{ template "groundcover.apikeySecretName" . }}' 
-    checkMetrics:
-      builtinEnv:
-      - name: API_KEY
-        valueFrom:
-          secretKeyRef:
-            key: '{{ template "groundcover.apikeySecretKey" . }}'
-            name: '{{ template "groundcover.apikeySecretName" . }}' 
   sensor:
     piiObfuscation:
       enabled: true
@@ -2738,6 +2723,9 @@ metricsAggregator:
       enricherEnabled: false
       aggregation:
         enabled: true
+        # Labels that aggregation has not seen for one to two windows are freed from memory.
+        # A rule that needs more (staleness_interval + 3*interval) raises it at start, and is refused on a live reload.
+        labelsCleanupWindow: 2h
       relabeling:
         enabled: false
       summary:
@@ -3213,11 +3201,6 @@ workloadRecommendations:
     minDataPoints: 5760
     cpuBufferPercent: 10
     memoryBufferPercent: 15
-    # DaemonSet is deliberately absent.
-    kinds:
-      - Deployment
-      - StatefulSet
-      - CronJob
     dryRun: false
   logLevel: INFO
   env:

@@ -65,6 +65,9 @@ alligatorConfigurationExists: {{ or $sensorValues.alligatorConfigurationExists f
 healthProbe:
   enabled: {{ $sensorValues.healthProbe.enabled }}
   port: {{ $sensorValues.healthProbe.port }}
+backendCheck:
+  ingestionHealthURL: {{ include "ingestion.health.http.url" . | quote }}
+  metricsWriteURL: {{ include "metrics-ingester.write.http.url" . | quote }}
 receivers:
   {{ if $sensorValues.ingestionEnabled }}
   remotewrite:
@@ -153,6 +156,9 @@ pipelines:
     {{- if $sensorValues.pipelines.metrics.aggregation }}
     aggregation:
       enabled: {{ $sensorValues.pipelines.metrics.aggregation.enabled }}
+      {{- with $sensorValues.pipelines.metrics.aggregation.labelsCleanupWindow }}
+      labelsCleanupWindow: {{ . }}
+      {{- end }}
       {{- if $sensorValues.pipelines.metrics.aggregation.configuration }}
       configuration:
         dedupInterval: {{ $sensorValues.pipelines.metrics.aggregation.configuration.dedupInterval }}

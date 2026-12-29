@@ -24,8 +24,6 @@ data:
   MIN_DATA_POINTS: {{ .Values.workloadRecommendations.config.minDataPoints | quote }}
   CPU_BUFFER_PERCENT: {{ .Values.workloadRecommendations.config.cpuBufferPercent | quote }}
   MEMORY_BUFFER_PERCENT: {{ .Values.workloadRecommendations.config.memoryBufferPercent | quote }}
-  # JSON, not comma-separated: pydantic-settings parses tuples from the env as JSON.
-  KINDS: {{ toJson .Values.workloadRecommendations.config.kinds | quote }}
   PRODUCT_METRICS_OTLP_ENDPOINT: {{ if .Values.global.ingestor.enabled }}{{ include "ingestor.otlp.cluster.http.url" . | quote }}{{ else }}""{{ end }}
 
   # Empty when fleet-manager is off: recommendations are stored but not published.

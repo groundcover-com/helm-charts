@@ -4,7 +4,7 @@ Generic init container to wait for an HTTP endpoint to be ready.
 Parameters:
   - root: The root context ($)
   - name: Container name (e.g., "check-ingestion-endpoint-ready")
-  - env: The environment variables to include (e.g., .Values.agent.initContainers.checkIngestion.builtinEnv)
+  - env: The environment variables to include (e.g., .Values.k8sWatcher.initContainers.checkIngestion.builtinEnv)
   - url: The URL to check
   - expectedCode: Expected HTTP status code (e.g., "200", "204")
   - serviceName: Human-readable service name for log messages
@@ -13,7 +13,7 @@ Usage:
   {{- include "groundcover.initContainer.waitForEndpoint" (dict 
       "root" $ 
       "name" "check-ingestion-endpoint-ready"
-      "env" .Values.agent.initContainers.checkIngestion.builtinEnv
+      "env" .Values.k8sWatcher.initContainers.checkIngestion.builtinEnv
       "url" (include "ingestion.health.http.url" .)
       "expectedCode" "200"
       "serviceName" "ingestion endpoint"
