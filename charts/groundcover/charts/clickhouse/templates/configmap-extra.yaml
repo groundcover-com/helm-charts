@@ -18,18 +18,29 @@ data:
   01_extra_overrides.xml: |
     {{- include "common.tplvalues.render" (dict "value" .Values.extraOverrides "context" $) | nindent 4 }}
   {{- if (.Values.box).enabled }}
+  {{- $writeCache := .Values.box.writeCache | default dict }}
   02_box.xml: |
     <clickhouse>
       {{- if .Values.box.remoteCatalog }}
       <database_disk><disk>box</disk></database_disk>
+      {{- end }}
+      {{- if or .Values.box.remoteCatalog $writeCache.enabled }}
       <profiles>
-        <default><distributed_foreground_insert>1</distributed_foreground_insert></default>
+        <default>
+          {{- if .Values.box.remoteCatalog }}
+          <distributed_foreground_insert>1</distributed_foreground_insert>
+          {{- end }}
+          {{- if $writeCache.enabled }}
+          <enable_filesystem_cache_on_write_operations>1</enable_filesystem_cache_on_write_operations>
+          <read_from_filesystem_cache_if_exists_otherwise_bypass_cache>1</read_from_filesystem_cache_if_exists_otherwise_bypass_cache>
+          {{- end }}
+        </default>
       </profiles>
       {{- end }}
       <merge_tree>
         <storage_policy>box</storage_policy>
+        <min_bytes_for_wide_part>0</min_bytes_for_wide_part>
         <min_level_for_full_part_storage>2</min_level_for_full_part_storage>
-        <min_level_for_wide_part>2</min_level_for_wide_part>
       </merge_tree>
       <storage_configuration>
         <disks>
@@ -41,11 +52,21 @@ data:
             <no_sign_request>true</no_sign_request>
             <s3_max_single_part_upload_size>536870912</s3_max_single_part_upload_size>
           </box>
+          {{- if $writeCache.enabled }}
+          <box_cache>
+            <type>cache</type>
+            <disk>box</disk>
+            <path>/var/cache/clickhouse-box/</path>
+            <max_size>{{ include "box.sizeBytes" $writeCache.size }}</max_size>
+            <cache_policy>lru</cache_policy>
+            <cache_on_write_operations>1</cache_on_write_operations>
+          </box_cache>
+          {{- end }}
         </disks>
         <policies>
           <box>
             <volumes>
-              <main><disk>box</disk></main>
+              <main><disk>{{ ternary "box_cache" "box" (default false $writeCache.enabled) }}</disk></main>
               {{- if not .Values.box.remoteCatalog }}
               <default><disk>default</disk></default>
               {{- end }}

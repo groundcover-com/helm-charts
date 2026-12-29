@@ -907,19 +907,20 @@ objectStorage:
 {{- include "ingestor.objectStorage.config" . | nindent 2 }}
 {{- end }}
 
-{{- if and (eq $sensorValues.serviceName "sensor") (or $sensorValues.piiObfuscation.enabled $sensorValues.piiObfuscation.fingerprinting.enabled) -}}
+{{- if or $sensorValues.piiObfuscation.enabled $sensorValues.piiObfuscation.fingerprinting.enabled -}}
+  {{- $piiPath := ternary "ingestor.piiObfuscation" "agent.sensor.piiObfuscation" (eq $sensorValues.serviceName "ingestor") -}}
   {{- $supported := list "aws_arn" "aws_credential" "azure_credential" "basic_auth" "bearer_token" "credit_card"
       "email" "github_token" "gitlab_token" "google_api_key" "ipv4_address" "ipv6_address" "jwt" "mac_address"
       "private_key" "slack_token" "stripe_key" "url" "groundcover_api_key" "anthropic_api_key" "openai_api_key"
       "uuid" "credential_assignment" "phone_number" "handle" "prefixed_id" "gcp_resource_name" "azure_resource_id" -}}
   {{- $patterns := $sensorValues.piiObfuscation.patterns -}}
   {{- if or (not (kindIs "slice" $patterns)) (empty $patterns) -}}
-    {{- fail "agent.sensor.piiObfuscation.patterns must be a non-empty list" -}}
+    {{- fail (printf "%s.patterns must be a non-empty list" $piiPath) -}}
   {{- end -}}
   {{- if not (or (deepEqual $patterns (list "secrets")) (deepEqual $patterns (list "all"))) -}}
     {{- range $patterns -}}
       {{- if not (has . $supported) -}}
-        {{- fail (printf "unsupported agent.sensor.piiObfuscation pattern %v" .) -}}
+        {{- fail (printf "unsupported %s pattern %v" $piiPath .) -}}
       {{- end -}}
     {{- end -}}
   {{- end }}

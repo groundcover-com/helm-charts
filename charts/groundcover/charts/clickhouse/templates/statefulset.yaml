@@ -9,6 +9,8 @@ SPDX-License-Identifier: APACHE-2.0
 
 {{- define "clickhouse.statefulsets" }}
 {{- $box := .Box }}
+{{- $cache := ($.Values.box).writeCache | default dict }}
+{{- $cacheEnabled := and $box $cache.enabled }}
 {{- $shards := .Values.shards | int }}
 {{- range $i, $e := until $shards }}
 {{ $shardResourceKey := "none" }}
@@ -78,11 +80,17 @@ spec:
         podAntiAffinity: {{- include "common.affinities.pods" (dict "type" $.Values.podAntiAffinityPreset "component" "clickhouse" "customLabels" $podLabels "extraPodAffinityTerms" (ternary (list (dict "extraMatchLabels" (dict "shard" $i) "topologyKey" "topology.kubernetes.io/zone")) (list) $.Values.distributeReplicasByZone) "context" $) | nindent 10 }}
         nodeAffinity: {{- include "common.affinities.nodes" (dict "type" $.Values.nodeAffinityPreset.type "key" $.Values.nodeAffinityPreset.key "values" $.Values.nodeAffinityPreset.values) | nindent 10 }}
       {{- end }}
-      {{- if $.Values.nodeSelector }}
-      nodeSelector: {{- include "common.tplvalues.render" ( dict "value" $.Values.nodeSelector "context" $) | nindent 8 }}
+      {{- $nodeSelector := $.Values.nodeSelector }}
+      {{- $tolerations := $.Values.tolerations }}
+      {{- if $cacheEnabled }}
+      {{- $nodeSelector = mergeOverwrite (deepCopy ($nodeSelector | default dict)) ($cache.nodeSelector | default (dict "groundcover.com/local-nvme" "true")) }}
+      {{- $tolerations = concat ($tolerations | default list) ($cache.tolerations | default list) }}
       {{- end }}
-      {{- if $.Values.tolerations }}
-      tolerations: {{- include "common.tplvalues.render" (dict "value" $.Values.tolerations "context" $) | nindent 8 }}
+      {{- if $nodeSelector }}
+      nodeSelector: {{- include "common.tplvalues.render" ( dict "value" $nodeSelector "context" $) | nindent 8 }}
+      {{- end }}
+      {{- if $tolerations }}
+      tolerations: {{- include "common.tplvalues.render" (dict "value" $tolerations "context" $) | nindent 8 }}
       {{- end }}
       {{- if $.Values.priorityClassName }}
       priorityClassName: {{ $.Values.priorityClassName | quote }}
@@ -107,7 +115,7 @@ spec:
           {{- if $.Values.resources }}
           resources: {{- toYaml $.Values.resources | nindent 12 }}
           {{- else if ne $.Values.resourcesPreset "none" }}
-          resources: {{- include "common.resources.preset" (dict "type" $.Values.resourcesPreset) | nindent 12 }}
+          resources: {{- include "clickhouse.resourcesPreset" (dict "type" $.Values.resourcesPreset "cacheEnabled" $cacheEnabled) | nindent 12 }}
           {{- end }}
           {{- if $.Values.containerSecurityContext.enabled }}
           # We don't require a privileged container in this case
@@ -157,7 +165,7 @@ spec:
           {{- if $.Values.volumePermissions.resources }}
           resources: {{- toYaml $.Values.volumePermissions.resources | nindent 12 }}
           {{- else if ne $.Values.volumePermissions.resourcesPreset "none" }}
-          resources: {{- include "common.resources.preset" (dict "type" $.Values.volumePermissions.resourcesPreset) | nindent 12 }}
+          resources: {{- include "clickhouse.resourcesPreset" (dict "type" $.Values.volumePermissions.resourcesPreset "cacheEnabled" $cacheEnabled) | nindent 12 }}
           {{- end }}
           volumeMounts:
             - name: data
@@ -282,6 +290,7 @@ spec:
             - secretRef:
                 name: {{ include "common.tplvalues.render" (dict "value" $.Values.extraEnvVarsSecret "context" $) }}
             {{- end }}
+          {{- $resources := $.Values.resources | default dict }}
           {{- if and (ne $shardResourceKey "none") (hasKey $.Values.perShardResources $shardResourceKey) (index $.Values "perShardResources" $shardResourceKey )}}
           {{- $shardResources := index $.Values "perShardResources" $shardResourceKey }}
           {{- if not (hasKey $shardResources "requests") }}
@@ -299,11 +308,15 @@ spec:
           {{- if not (hasKey $shardResources.limits "memory") }}
           {{- fail (printf "perShardResources.%s.limits must contain 'memory' field" $shardResourceKey) }}
           {{- end }}
-          resources: {{- $shardResources | toYaml | nindent 12 }}
-          {{- else if $.Values.resources }}
-          resources: {{- toYaml $.Values.resources | nindent 12 }}
-          {{- else if ne $.Values.resourcesPreset "none" }}
-          resources: {{- include "common.resources.preset" (dict "type" $.Values.resourcesPreset) | nindent 12 }}
+          {{- $resources = $shardResources }}
+          {{- else if and (not $resources) (ne $.Values.resourcesPreset "none") }}
+          {{- $resources = include "clickhouse.resourcesPreset" (dict "type" $.Values.resourcesPreset "cacheEnabled" $cacheEnabled) | fromYaml }}
+          {{- end }}
+          {{- if $cacheEnabled }}
+          {{- $resources = merge (deepCopy $resources) (dict "requests" (dict "ephemeral-storage" (toString $cache.size))) }}
+          {{- end }}
+          {{- if $resources }}
+          resources: {{- $resources | toYaml | nindent 12 }}
           {{- end }}
           {{- include "clickhouse.containerResizePolicy" (dict "value" $.Values.resizePolicy "path" "clickhouse.resizePolicy" "kubeVersion" $.Capabilities.KubeVersion.GitVersion "indent" 10) }}
           ports:
@@ -390,6 +403,10 @@ spec:
               subPath: setup.sh
             - name: data
               mountPath: /bitnami/clickhouse
+          {{- if $cacheEnabled }}
+            - name: box-write-cache
+              mountPath: /var/cache/clickhouse-box
+          {{- end }}
             - name: config
               mountPath: /bitnami/clickhouse/etc/conf.d/default
           {{- if or $.Values.extraOverridesConfigmap $.Values.extraOverrides }}
@@ -433,6 +450,10 @@ spec:
             defaultMode: 0755
         - name: empty-dir
           emptyDir: {}
+        {{- if $cacheEnabled }}
+        - name: box-write-cache
+          emptyDir: {}
+        {{- end }}
         - name: config
           configMap:
             name: {{ template "clickhouse.configmapName" $ }}

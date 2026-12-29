@@ -257,6 +257,18 @@ clickhouse: No [Zoo]keeper
 {{- end -}}
 {{- end -}}
 
+{{- define "clickhouse.resourcesPreset" -}}
+{{- $preset := include "common.resources.preset" (dict "type" .type) -}}
+{{- if .cacheEnabled -}}
+{{- $resources := $preset | fromYaml -}}
+{{- $_ := unset $resources.limits "ephemeral-storage" -}}
+{{- $_ := unset $resources.requests "ephemeral-storage" -}}
+{{- toYaml $resources -}}
+{{- else -}}
+{{- $preset -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "clickhouse.ingressPorts" -}}
 {{- $p := .Values.containerPorts -}}
 {{- $ports := list $p.http $p.tcp $p.mysql $p.postgresql $p.interserver -}}
