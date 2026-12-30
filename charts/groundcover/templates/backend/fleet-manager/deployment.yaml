@@ -91,6 +91,10 @@ spec:
               name: {{ include "postgresql.secretName" . }}
               key: {{ include "postgresql.adminPasswordKey" . }}
         {{- include "fleet-manager.secretEncryption.env" . | nindent 8 }}
+        {{- with .Values.agentService.config.anthropicApiKeySecretRef }}
+        - name: GC_LLM_PROVIDER_SECRET_REF
+          value: {{ . | quote }}
+        {{- end }}
         {{- if eq (include "quotas.enabled" .) "true" }}
         - name: GC_QUOTAS_CLICKHOUSE_PASSWORD
           valueFrom:
