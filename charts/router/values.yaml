@@ -67,12 +67,16 @@ stripe:
   secretName: ""
   secretKeyKey: "stripe-secret-key"
   webhookSecretKey: "stripe-webhook-secret"
+license:
+  enabled: false
+  configMapName: "groundcover-license"
+  publicKeys: []
 service:
   annotations: {}
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.14.16
+  tag: 1.14.17
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
