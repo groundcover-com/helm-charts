@@ -126,6 +126,17 @@ spec:
               name: {{ include "vmclusters.dualShipping.secretName" . }}
               key: created-at
         {{- end }}
+        {{- if .Values.portal.usageReport.queue.enabled }}
+        {{- $usageQueueSecret := .Values.portal.usageReport.queue.existingSecret | default "groundcover-usage-queue" | quote }}
+        {{- range $env, $key := dict "GC_USAGEREPORT_QUEUE_QUEUEURL" "queue_url" "GC_USAGEREPORT_QUEUE_REGION" "region" "GC_USAGEREPORT_QUEUE_ACCESSKEYID" "access_key_id" "GC_USAGEREPORT_QUEUE_SECRETACCESSKEY" "secret_access_key" }}
+        - name: {{ $env }}
+          valueFrom:
+            secretKeyRef:
+              optional: true
+              key: {{ $key }}
+              name: {{ $usageQueueSecret }}
+        {{- end }}
+        {{- end }}
 {{ with .Values.portal.env }}
             {{- tpl (toYaml .) $ | nindent 8 }}
 {{ end }}

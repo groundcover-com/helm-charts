@@ -73,6 +73,12 @@
 {{- if (dig "parquetSchemas" "enabled" false $v) -}}
 {{- fail (printf "%s - vector.parquetSchemas writes parquet objects" $stay) -}}
 {{- end -}}
+{{- include "vector.guardPipelineBypass" (dict "vector" $v "stay" $stay) -}}
+{{- end -}}
+
+{{- define "vector.guardPipelineBypass" -}}
+{{- $v := .vector -}}
+{{- $stay := .stay -}}
 {{- if or $v.customComponents.sinks.overrideSinks $v.customComponents.transforms.overrideTransforms $v.customComponents.sources.overrideSources $v.customComponents.transforms.extraTransforms $v.customComponents.sinks.extraSinks -}}
 {{- fail (printf "%s - vector.customComponents overrides or extends the Vector pipeline" $stay) -}}
 {{- end -}}

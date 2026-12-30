@@ -3,6 +3,12 @@
 {{- if or .Values.global.airgap .Values.global.local_billing }}
 {{- $config = merge (deepCopy $config) (dict "OnPrem" (dict "Billing" (dict "Enabled" "true")) "Billing" (dict "Metrics" (dict "Url" (dig "localBilling" "metrics" "readUrl" "" .Values.global | default (include "victoria-metrics.read.http.url" .))))) }}
 {{- end }}
+{{- if .Values.license.enabled }}
+{{- if not .Values.license.publicKeys }}
+{{- fail "router.license.publicKeys is required when router.license.enabled is true" }}
+{{- end }}
+{{- $config = set (deepCopy $config) "License" (dict "Enabled" true "Path" "/license/license" "PublicKeys" .Values.license.publicKeys) }}
+{{- end }}
 apiVersion: v1
 data:
   config.yaml: |

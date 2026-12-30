@@ -85,6 +85,11 @@ spec:
               mountPath: /config-secret
               readOnly: true
             {{- end }}
+            {{- if .Values.license.enabled }}
+            - name: license
+              mountPath: /license
+              readOnly: true
+            {{- end }}
             {{- if .Values.gcpCredentials }}
             - name: gcp-credentials
               mountPath: /var/run/secrets/gcp
@@ -291,6 +296,12 @@ spec:
         - name: certs
           secret:
             secretName: {{ include "router.jwt.generatedSecretName" . }}
+        {{- end }}
+        {{- if .Values.license.enabled }}
+        - name: license
+          configMap:
+            name: {{ .Values.license.configMapName | quote }}
+            optional: true
         {{- end }}
         {{- if .Values.gcpCredentials }}
         - name: gcp-credentials

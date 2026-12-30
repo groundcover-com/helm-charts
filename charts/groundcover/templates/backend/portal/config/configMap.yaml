@@ -163,6 +163,17 @@ data:
 
     BackendName: "{{ .Values.global.backend.name }}"
 
+    UsageReport:
+      InCloud: {{ .Values.tags.incloud | default false }}
+      Report:
+        Enabled: {{ .Values.portal.usageReport.report.enabled }}
+      Queue:
+        Enabled: {{ .Values.portal.usageReport.queue.enabled }}
+        QueueURL: ""
+        Region: ""
+        AccessKeyID: ""
+        SecretAccessKey: ""
+
     Pprof:
       enabled: {{ include "telemetry.enabled" . }}
       cpuSamplingDuration: {{ .Values.portal.pprof.cpuSamplingDuration }}

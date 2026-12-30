@@ -56,6 +56,34 @@ metricIngestor:
 
 {{- define "groundcover.sensor.config" -}}
 {{- $sensorValues := .sensorValues -}}
+{{- $internalIngress := dig "internalIngress" "enabled" false $sensorValues -}}
+{{- $processed := "" -}}
+{{- $tracesURL := "" -}}
+{{- $logsURL := "" -}}
+{{- $tracesAsLogs := false -}}
+{{- if eq (toString $sensorValues.useProcessedEndpoints) "true" -}}
+  {{- if $sensorValues.writeToObjectStorage -}}
+    {{- fail "Disable writeToObjectStorage before enabling useProcessedEndpoints" -}}
+  {{- end -}}
+  {{- include "vector.guardPipelineBypass" (dict "vector" .Values.vector "stay" "useProcessedEndpoints: this sender must stay on Vector") -}}
+  {{- if $internalIngress -}}
+    {{- $processed = printf "%s/ingest/v3" (include "vector.internalIngress.url.base" .) -}}
+  {{- else if .Values.global.ingress.site -}}
+    {{- $processed = printf "%s/ingest/v3" (include "incloud.ingestion.http.url" .) -}}
+  {{- else -}}
+    {{- fail "useProcessedEndpoints requires global.ingress.site or internalIngress.enabled" -}}
+  {{- end -}}
+  {{- $tracesURL = printf "%s/traces" $processed -}}
+  {{- $logsURL = printf "%s/logs" $processed -}}
+{{- else -}}
+  {{- $tracesAsLogs = include "groundcover.sensor.otelTracesAsLogs" . -}}
+  {{- $tracesURL = include "groundcover.sensor.traces.otlp.http.url" . -}}
+  {{- if $internalIngress -}}
+    {{- $logsURL = include "vector.internalIngress.logs.otlp.http.url" . -}}
+  {{- else -}}
+    {{- $logsURL = include "ingestion.logs.otlp.http.url" . -}}
+  {{- end -}}
+{{- end -}}
 
 # Include the deprecated configuration to make sensor log and metricate when deprecated config is used
 {{ include "groundcover.sensor.config.deprecated" . }}
@@ -621,7 +649,7 @@ sendKubeletInfraMetrics: {{ .Values.sendKubeletInfraMetrics }}
 {{ if $sensorValues.ingestionEnabled }}
 apmIngestor:
   tracesOtlpEndpoint:
-    endpoint: {{ include "groundcover.sensor.traces.otlp.http.url" . }}
+    endpoint: {{ $tracesURL }}
     compression: {{ .Values.global.ingestion.otlpCompression | default "gzip" }}
     insecureSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
     writeTimeout: 10s
@@ -647,7 +675,7 @@ apmIngestor:
     backoffConfig: {{ toYaml . | nindent 6 }}
     {{- end }}
   logsOtlpEndpoint:
-    endpoint: {{ if dig "internalIngress" "enabled" false $sensorValues }}{{ include "vector.internalIngress.logs.otlp.http.url" . }}{{ else }}{{ include "ingestion.logs.otlp.http.url" . }}{{ end }}
+    endpoint: {{ $logsURL }}
     compression: {{ .Values.global.ingestion.otlpCompression | default "gzip" }}
     insecureSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
     writeTimeout: 10s
@@ -849,10 +877,10 @@ logs:
       enabled: {{ dig "logs" "pipeline" "parallelProcessing" "enabled" false $sensorValues }}
     logQuotas:
       dropEnabled: {{ dig "logs" "pipeline" "logQuotas" "dropEnabled" false $sensorValues }}
-otelTracesAsLogs: {{ include "groundcover.sensor.otelTracesAsLogs" . }}
+otelTracesAsLogs: {{ $tracesAsLogs }}
 otelPreprocess: true
 tracesOtlpEndpoint:
-  endpoint: {{ include "groundcover.sensor.traces.otlp.http.url" . }}
+  endpoint: {{ $tracesURL }}
   compression: {{ .Values.global.ingestion.otlpCompression | default "gzip" }}
   insecureSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
   writeTimeout: 10s
@@ -864,7 +892,7 @@ tracesOtlpEndpoint:
   maxIdleConnsPerHost: {{ dig "apmIngestor" "otlpConnectionPool" "maxIdleConnsPerHost" 0 $sensorValues }}
   idleConnTimeout: {{ dig "apmIngestor" "otlpConnectionPool" "idleConnTimeout" "0s" $sensorValues }}
 logsOtlpEndpoint:
-  endpoint: {{ if dig "internalIngress" "enabled" false $sensorValues }}{{ include "vector.internalIngress.logs.otlp.http.url" . }}{{ else }}{{ include "ingestion.logs.otlp.http.url" . }}{{ end }}
+  endpoint: {{ $logsURL }}
   compression: {{ .Values.global.ingestion.otlpCompression | default "gzip" }}
   insecureSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
   writeTimeout: 10s
@@ -874,11 +902,20 @@ logsOtlpEndpoint:
   maxIdleConns: {{ dig "apmIngestor" "otlpConnectionPool" "maxIdleConns" 0 $sensorValues }}
   maxIdleConnsPerHost: {{ dig "apmIngestor" "otlpConnectionPool" "maxIdleConnsPerHost" 0 $sensorValues }}
   idleConnTimeout: {{ dig "apmIngestor" "otlpConnectionPool" "idleConnTimeout" "0s" $sensorValues }}
-{{- if and (not (dig "internalIngress" "enabled" false $sensorValues)) (ne (include "ingestion.profiles.otlp.http.url" .) (include "ingestion.custom.otlp.http.url" .)) }}
+{{- if $processed }}
+useProcessedEndpoints: true
+profilesOtlpURL: {{ printf "%s/profiling" $processed | quote }}
+{{- else if and (not $internalIngress) (ne (include "ingestion.profiles.otlp.http.url" .) (include "ingestion.custom.otlp.http.url" .)) }}
 profilesOtlpURL: {{ include "ingestion.profiles.otlp.http.url" . | quote }}
 {{- end }}
 customOtlpEndpoint:
-  endpoint: {{ if dig "internalIngress" "enabled" false $sensorValues }}{{ include "vector.internalIngress.custom.otlp.http.url" . }}{{ else }}{{ include "ingestion.custom.otlp.http.url" . }}{{ end }}
+  {{- if $processed }}
+  endpoint: {{ $processed | quote }}
+  queuedAttempts: {{ dig "customOtlpEndpoint" "queuedAttempts" 6 $sensorValues }}
+  immediateAttempts: {{ dig "customOtlpEndpoint" "immediateAttempts" 2 $sensorValues }}
+  {{- else }}
+  endpoint: {{ if $internalIngress }}{{ include "vector.internalIngress.custom.otlp.http.url" . }}{{ else }}{{ include "ingestion.custom.otlp.http.url" . }}{{ end }}
+  {{- end }}
   compression: {{ .Values.global.ingestion.otlpCompression | default "gzip" }}
   insecureSkipVerify: {{ .Values.global.ingestion.tls_skip_verify }}
   writeTimeout: 10s

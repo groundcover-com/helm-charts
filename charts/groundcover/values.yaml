@@ -140,6 +140,7 @@ global:
     enabled: true
   ingestor:
     enabled: true
+    useProcessedEndpoints: false
     internalIngress:
       enabled: false
     routeSeriesToIngestor: false
@@ -696,6 +697,7 @@ agent:
   monitoring:
     port: 9102
   sensor:
+    useProcessedEndpoints: false
     piiObfuscation:
       enabled: true
       fingerprinting:
@@ -3586,6 +3588,12 @@ portal:
     enabled: true
     existingSecret: ""
     rotation: ""
+  usageReport:
+    report:
+      enabled: true
+    queue:
+      enabled: false
+      existingSecret: groundcover-usage-queue
   autodiscovery: false
   maxResponseSizeBytes: 33554432
   queryConcurrency:
