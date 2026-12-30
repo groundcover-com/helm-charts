@@ -65,6 +65,9 @@ spec:
     spec:
       {{- include "box.pod" (dict "root" $ "box" $box) | nindent 6 }}
       affinity:
+        {{- with $box.affinity }}
+        {{- toYaml . | nindent 8 }}
+        {{- else }}
         podAntiAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
             - weight: 100
@@ -73,6 +76,7 @@ spec:
                 labelSelector:
                   matchLabels:
                     app.kubernetes.io/name: {{ $name | quote }}
+        {{- end }}
       containers:
         - name: box-node
           {{- include "box.container" (set (deepCopy $box) "resources" $box.nodeResources) | nindent 10 }}
