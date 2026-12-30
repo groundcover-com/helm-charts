@@ -8,6 +8,7 @@ global:
   auth:
     type: auth0
     enabled: false
+    organizationID: ""
   postgresql:
     enabled: true
     overrideUrl: ""
@@ -71,7 +72,7 @@ service:
 origin:
   registry: quay.io/groundcover
   repository: '{{ include "router.repository" . }}'
-  tag: 1.14.13
+  tag: 1.14.14
 curl:
   image:
     repository: '{{ .Values.origin.registry }}/tools'
@@ -157,6 +158,8 @@ configuration:
     # Sent as client_secret_post on IdP token calls. Never set here: deliver it
     # as GC_JWT_MCPOAUTHCLIENTSECRET from a k8s Secret (router.extraEnv).
     MCPOAuthClientSecret: ""
+    OrganizationID: '{{ .Values.global.auth.organizationID }}'
+    UIClientID: ""
   RBAC:
     DB:
       Host: '{{ splitList ":" (include "postgresql.base.url" .) | first }}'

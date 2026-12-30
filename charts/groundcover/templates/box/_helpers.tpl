@@ -51,6 +51,15 @@
 {{- fail (printf "global.box.instances.%s must be enabled" .key) -}}
 {{- end -}}
 {{- $box := mergeOverwrite (deepCopy $config.defaults) $instance -}}
+{{- if and (ne $box.volumeAnnotations nil) (not (kindIs "map" $box.volumeAnnotations)) -}}
+{{- fail "Box volumeAnnotations must be a map" -}}
+{{- end -}}
+{{- range $key, $value := $box.volumeAnnotations -}}
+{{- if has (kindOf $value) (list "map" "slice" "invalid") -}}
+{{- fail (printf "Box volumeAnnotations[%s] must be a string, number or boolean" $key) -}}
+{{- end -}}
+{{- $_ := set $box.volumeAnnotations $key (include "box.integer" $value) -}}
+{{- end -}}
 {{- $_ := set $box "diskBudget" (include "box.diskBudget" $box) -}}
 {{- $_ := set $box "name" (include "box.name" .) -}}
 {{- $repository := required "global.box.image.repository is required" (tpl $config.image.repository .root) -}}

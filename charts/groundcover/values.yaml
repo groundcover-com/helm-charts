@@ -22,6 +22,7 @@ global:
       round: 1m
       storageClass: ""
       size: 64Gi
+      volumeAnnotations: {}
       diskBudget: ""
       nodeResources:
         requests: {cpu: 2, memory: 128Mi}
@@ -1275,7 +1276,8 @@ agent:
           "X-Okta-Access-Token",
           "X-Amz-Firehose-Access-Key"
         ]
-      callerIdentity: false
+      # Adds who the caller is (JWT claims, basic auth username) in readable text, which can be an email.
+      callerIdentity: true
     env:
     builtinEnv:
     - name: API_KEY
@@ -1399,6 +1401,10 @@ dbManager:
     path: "llm-pricing/latest.csv"
     pathV2: "llm-pricing/latestv2.csv"
     refreshInterval: 6h # {amount}[h(ours), d(ays), w(eeks), y(ears)]
+  ciRunnerPricing:
+    enabled: true
+    pricingFileURL: "https://groundcover-llm-pricing.s3.us-east-1.amazonaws.com/ci-runner-pricing/latestv1.csv"
+    refreshInterval: 6h
   customAttributesIndexes:
     # List of keys to use for inverted index on logs table
     invertedIndexLogsKeys: []
@@ -2434,7 +2440,7 @@ ingestor:
       maxUploadSize: 33554432
       # Maximum decoded sample rows per raw pprof or Pyroscope upload (not native OTLP).
       # Zero uses 10000; negative values are invalid. Other payload/normalization limits still apply.
-      maxDecodedSampleRows: 10000
+      maxDecodedSampleRows: 50000
       minSamplePercent: 0.01
       exportBatchSize: 1000
       # Uncompressed bytes per profile export request; keep it under Vector's 100 MiB
@@ -2463,8 +2469,7 @@ ingestor:
       logQuotas:
         dropEnabled: false
   pprof:
-    enabled: '{{ include "telemetry.enabled" . }}'
-    uploaderType: pyroscope
+    enabled: true
     cpuSamplingDuration: 60s
     backoffTicker:
       interval: 10s

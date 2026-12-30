@@ -204,6 +204,10 @@ data:
       PricingFileURL: "https://{{ .Values.dbManager.llmPricing.bucket }}.s3.{{ .Values.dbManager.llmPricing.region }}.amazonaws.com/{{ .Values.dbManager.llmPricing.path }}"
       PricingFileURLV2: "https://{{ .Values.dbManager.llmPricing.bucket }}.s3.{{ .Values.dbManager.llmPricing.region }}.amazonaws.com/{{ .Values.dbManager.llmPricing.pathV2 }}"
       RefreshInterval: {{ .Values.dbManager.llmPricing.refreshInterval }}
+    CIRunnerPricing:
+      Enabled: {{ .Values.dbManager.ciRunnerPricing.enabled }}
+      PricingFileURL: {{ .Values.dbManager.ciRunnerPricing.pricingFileURL }}
+      RefreshInterval: {{ .Values.dbManager.ciRunnerPricing.refreshInterval }}
     AWSCostReports:
       RefreshInterval: {{ .Values.awsCostReports.refreshInterval }}
       FoldMaxMemoryGiB: {{ .Values.awsCostReports.foldMaxMemoryGiB }}

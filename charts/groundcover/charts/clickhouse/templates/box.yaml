@@ -10,8 +10,8 @@
 {{- fail "clickhouse.box requires clickhouse.persistence.enabled=true or clickhouse.box.remoteCatalog=true" }}
 {{- end }}
 {{- $version := regexFind "^[0-9]+[.][0-9]+" (toString .Values.image.tag) }}
-{{- if or (not $version) (semverCompare "<26.10" $version) }}
-{{- fail "clickhouse.box requires ClickHouse 26.10 or newer for hard links and schema migrations" }}
+{{- if or (not $version) (semverCompare "<26.11" $version) }}
+{{- fail "clickhouse.box requires ClickHouse 26.11 or newer for packed parts, hard links and schema migrations" }}
 {{- end }}
 {{- if or (ne (int .Values.shards) 1) (ne (int .Values.replicaCount) 1) }}
 {{- fail "clickhouse.box requires one ClickHouse server per prefix" }}

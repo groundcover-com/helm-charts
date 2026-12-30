@@ -40,8 +40,17 @@ data:
       <merge_tree>
         <storage_policy>box</storage_policy>
         <min_bytes_for_wide_part>0</min_bytes_for_wide_part>
+        <min_bytes_for_full_part_storage>1073741824</min_bytes_for_full_part_storage>
         <min_level_for_full_part_storage>2</min_level_for_full_part_storage>
+        <max_bytes_to_buffer_for_packed_part>268435456</max_bytes_to_buffer_for_packed_part>
       </merge_tree>
+      <query_metric_log>
+        <storage_policy>default</storage_policy>
+        <ttl>event_date + INTERVAL 3 DAY</ttl>
+      </query_metric_log>
+      <metric_log>
+        <storage_policy>default</storage_policy>
+      </metric_log>
       <storage_configuration>
         <disks>
           <box>
