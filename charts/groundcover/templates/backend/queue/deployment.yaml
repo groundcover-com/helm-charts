@@ -1,4 +1,5 @@
-{{- if eq (include "queue.enabled" .) "true" }}
+{{- include "queue.render" (dict "root" . "template" "queue.deployment") }}
+{{- define "queue.deployment" }}
 {{- $q := .Values.queue }}
 apiVersion: apps/v1
 kind: Deployment
@@ -13,7 +14,7 @@ metadata:
   labels:
     {{- include "queue.labels" . | nindent 4 }}
 spec:
-  replicas: {{ $q.replicaCount }}
+  replicas: {{ dig "replicas" $q.replicaCount .queueSpec }}
   selector:
     matchLabels:
       {{- include "queue.selectorLabels" . | nindent 6 }}
@@ -30,7 +31,7 @@ spec:
         prometheus.io/path: /metrics
         # The config is read once at startup, so an edited ConfigMap only
         # reaches a pod through a roll.
-        checksum/config: {{ include (print $.Template.BasePath "/backend/queue/configmap.yaml") . | sha256sum }}
+        checksum/config: {{ include "queue.configmap" . | sha256sum }}
         {{- with $q.additionalAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
@@ -117,9 +118,11 @@ spec:
             - name: http
               containerPort: {{ include "queue.httpPort" . }}
               protocol: TCP
+            {{- if include "queue.grpcEnabled" . }}
             - name: grpc
               containerPort: {{ include "queue.grpcPort" . }}
               protocol: TCP
+            {{- end }}
           {{- with $q.livenessProbe }}
           livenessProbe:
             {{- toYaml . | nindent 12 }}
@@ -129,7 +132,7 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           resources:
-            {{- toYaml $q.resources | nindent 12 }}
+            {{- toYaml (mergeOverwrite (deepCopy $q.resources) (.queueSpec.resources | default dict)) | nindent 12 }}
           {{- include "groundcover.containerResizePolicy" (dict "value" $q.resizePolicy "path" "queue.resizePolicy" "kubeVersion" .Capabilities.KubeVersion.GitVersion "indent" 10) }}
           {{- with $q.containerSecurityContext }}
           securityContext:

@@ -103,6 +103,9 @@ profileIngestion:
 # other receiver route stay on the ingestor
 queueIngestion:
   enabled: false
+  v3:
+    public: false
+    internal: false
   rum: true
   sensor:
     logs: false

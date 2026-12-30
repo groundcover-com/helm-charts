@@ -1,4 +1,5 @@
-{{- if eq (include "queue.enabled" .) "true" }}
+{{- include "queue.render" (dict "root" . "template" "queue.configmap") }}
+{{- define "queue.configmap" }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -11,4 +12,4 @@ data:
   # or injected as QUEUE_S3_* env from queue.objectStore.existingSecret.
   config.yaml: |
 {{ include "queue.config" . | indent 4 }}
-{{- end }}
+{{ end }}

@@ -1,0 +1,81 @@
+{{- $routes := dict }}
+{{- if include "queue.enabled" . }}
+  {{- $routes = include "queue.endpointOwners" . | fromJson }}
+{{- end }}
+{{- with index .Subcharts "incloud-ingress" }}
+{{- if and $routes (not $.Values.queue.deployments) }}
+  {{- $otlp := .Values.queueIngestion.enabled }}
+  {{- $rum := and $otlp .Values.queueIngestion.rum }}
+  {{- range $id, $enabled := dict "otlp-logs" $otlp "otlp-traces" $otlp "rum" $rum "json-logs" false }}
+    {{- if not $enabled }}
+      {{- $_ := unset $routes $id }}
+    {{- else if not (hasKey $routes $id) }}
+      {{- fail (printf "incloud-ingress.queueIngestion requires %s in queue.config.server.endpoints" $id) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{ include "incloud-ingress.otel-http" (merge (dict "queueRoutes" $routes) .) }}
+{{- $paths := dict }}
+{{- range $id, $service := $routes }}
+  {{- if hasPrefix "gc-" $id }}
+    {{- $_ := set $paths (printf "/ingest/v3/%s" (trimPrefix "gc-" $id)) $service }}
+  {{- end }}
+{{- end }}
+{{- if $paths }}
+{{- $v3 := .Values.queueIngestion.v3 }}
+{{- $internal := .Values.internalIngress }}
+{{- if eq (toString $v3.internal) "true" }}
+  {{- if not $internal.enabled }}
+    {{- fail "internal v3 routing requires internalIngress.enabled" }}
+  {{- end }}
+  {{- if or (empty $internal.ingressClassName) (eq $internal.ingressClassName (include "incloud-ingress.ingressClass" .)) }}
+    {{- fail "internal v3 routing requires a distinct ingress class" }}
+  {{- end }}
+  {{- if ne $internal.service.type "ClusterIP" }}
+    {{- fail "internal v3 routing requires a ClusterIP service" }}
+  {{- end }}
+{{- end }}
+{{- if eq (toString $v3.public) "true" }}
+{{- $annotations := .Values.ingress.annotations | default dict }}
+{{- range $key := list "konghq.com/plugins" "konghq.com/strip-path" "konghq.com/rewrite" "konghq.com/methods" "konghq.com/protocols" }}
+  {{- if hasKey $annotations $key }}
+    {{- fail (printf "incloud-ingress cannot override %s via ingress.annotations" $key) }}
+  {{- end }}
+{{- end }}
+{{- end }}
+{{- $kong := . }}
+{{- range $scope := list "public" "internal" }}
+{{- if ne (toString (get $v3 $scope)) "true" }}{{ continue }}{{ end }}
+{{- $public := eq $scope "public" }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ printf "%singest-v3-%s" (ternary "" "internal-" $public) (include "queue.fullname" $) | trunc 63 | trimSuffix "-" }}
+  annotations:
+    {{- if $public }}
+    {{- include "incloud-ingress.keyAuthAnnotations" $kong | nindent 4 }}
+    {{- end }}
+    konghq.com/methods: POST
+    konghq.com/strip-path: "false"
+spec:
+  {{- if $public }}
+  {{- include "incloud-ingress.classAndTLS" $kong | nindent 2 }}
+  {{- else }}
+  ingressClassName: {{ $internal.ingressClassName | quote }}
+  {{- end }}
+  rules:
+    - http:
+        paths:
+          {{- range $path, $service := $paths }}
+          - path: {{ $path }}
+            pathType: Exact
+            backend:
+              service:
+                name: {{ $service }}
+                port:
+                  number: {{ include "queue.httpPort" $ }}
+          {{- end }}
+{{- end -}}
+{{- end }}
+{{- end }}

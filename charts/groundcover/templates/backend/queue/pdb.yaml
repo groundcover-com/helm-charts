@@ -1,4 +1,7 @@
-{{- if and (eq (include "queue.enabled" .) "true") .Values.queue.pdb.enabled }}
+{{- if .Values.queue.pdb.enabled }}
+{{- include "queue.render" (dict "root" . "template" "queue.pdb") }}
+{{- end }}
+{{- define "queue.pdb" }}
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:

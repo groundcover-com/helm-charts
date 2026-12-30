@@ -167,7 +167,7 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
   shards:
     - id: primary
       endpoint: {{ $rumBase }}/ndjson/rum
-{{- else if and (dig "queueIngestion" "enabled" false (index .Values "incloud-ingress" | default dict)) (dig "queueIngestion" "rum" true (index .Values "incloud-ingress" | default dict)) }}
+{{- else if and (not .Values.queue.deployments) (dig "queueIngestion" "enabled" false (index .Values "incloud-ingress" | default dict)) (dig "queueIngestion" "rum" true (index .Values "incloud-ingress" | default dict)) }}
 {{- fail "queueBucketStreamer: incloud-ingress.queueIngestion sends RUM to the queue, but queueBucketStreamer.signals.rum is disabled, so nothing would drain it; set incloud-ingress.queueIngestion.rum: false to keep RUM on the ingestor" }}
 {{- end }}
 {{- end -}}

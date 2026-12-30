@@ -1,3 +1,4 @@
+{{- define "incloud-ingress.otel-http" -}}
 {{- if not (kindIs "bool" .Values.profileIngestion.enabled) -}}
   {{- fail "incloud-ingress.profileIngestion.enabled must be a boolean" -}}
 {{- end -}}
@@ -17,8 +18,7 @@
 {{- if and (or $sensor.logs $sensor.traces $sensor.custom) (not (include "queue-vectorcompat.enabled" .)) -}}
   {{- fail "incloud-ingress.queueIngestion.sensor.* requires global.queueVectorcompat.enabled and global.backend.enabled" -}}
 {{- end -}}
-{{- $queueIngestion := .Values.queueIngestion.enabled -}}
-{{- $rumToQueue := and $queueIngestion .Values.queueIngestion.rum -}}
+{{- $defaultService := .Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .) -}}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -104,20 +104,22 @@ spec:
                 name: {{ .Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .) }}
                 port:
                   number: {{ index .Values.global "opentelemetry-collector" "ports" "datadogapm" "servicePort" | int }}
+          {{- $owner := get .queueRoutes "otlp-traces" }}
           - path: {{ get (urlParse (include "opentelemetry-collector.otlptraces.http.url" .)) "path" }} 
             pathType: Exact
             backend:
               service:
-                name: {{ $queueIngestion | ternary (include "queue.fullname" .) (.Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .)) }}
+                name: {{ default $defaultService $owner }}
                 port:
-                  number: {{ $queueIngestion | ternary (include "queue.httpPort" . | int) (index .Values.global "opentelemetry-collector" "ports" "otlp-http" "servicePort" | int) }}
+                  number: {{ $owner | empty | ternary (index .Values.global "opentelemetry-collector" "ports" "otlp-http" "servicePort" | int) (include "queue.httpPort" . | int) }}
+          {{- $owner := get .queueRoutes "otlp-logs" }}
           - path: {{ get (urlParse (include "opentelemetry-collector.otlplogs.http.url" .)) "path" }} 
             pathType: Exact
             backend:
               service:
-                name: {{ $queueIngestion | ternary (include "queue.fullname" .) (.Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .)) }}
+                name: {{ default $defaultService $owner }}
                 port:
-                  number: {{ $queueIngestion | ternary (include "queue.httpPort" . | int) (index .Values.global "opentelemetry-collector" "ports" "otlp-http" "servicePort" | int) }}
+                  number: {{ $owner | empty | ternary (index .Values.global "opentelemetry-collector" "ports" "otlp-http" "servicePort" | int) (include "queue.httpPort" . | int) }}
           - path: {{ get (urlParse (include "opentelemetry-collector.otlpmetrics.http.url" .)) "path" }} 
             pathType: Exact
             backend:
@@ -132,20 +134,22 @@ spec:
                 name: {{ .Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .) }}
                 port:
                   number: {{ index .Values.global "opentelemetry-collector" "ports" "awsfirehose" "servicePort" | int }}
+          {{- $owner := get .queueRoutes "json-logs" }}
           - path: {{ get (urlParse (include "opentelemetry-collector.httpreceiver.http.url" .)) "path" }} 
             pathType: Exact
             backend:
               service:
-                name: {{ .Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .) }}
+                name: {{ default $defaultService $owner }}
                 port:
-                  number: {{ index .Values.global "opentelemetry-collector" "ports" "http-json" "servicePort" | int }}
+                  number: {{ $owner | empty | ternary (index .Values.global "opentelemetry-collector" "ports" "http-json" "servicePort" | int) (include "queue.httpPort" . | int) }}
+          {{- $owner := get .queueRoutes "rum" }}
           - path: {{ get (urlParse (include "opentelemetry-collector.rumreceiver.http.url" .)) "path" }}
             pathType: Exact
             backend:
               service:
-                name: {{ $rumToQueue | ternary (include "queue.fullname" .) (.Values.global.ingestor.enabled | ternary (include "ingestor.fullname" .) (include "opentelemetry-collector.fullname" .)) }}
+                name: {{ default $defaultService $owner }}
                 port:
-                  number: {{ $rumToQueue | ternary (include "queue.httpPort" . | int) (index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" | int) }}
+                  number: {{ $owner | empty | ternary (index .Values.global "opentelemetry-collector" "ports" "rum" "servicePort" | int) (include "queue.httpPort" . | int) }}
           {{- if and .Values.global.ingestor.enabled (index .Values.global "opentelemetry-collector" "ports" "rum-sourcemaps" "enabled") }}
           - path: {{ get (urlParse (include "opentelemetry-collector.rumsourcemaps.http.url" .)) "path" }}
             pathType: Exact
@@ -180,6 +184,7 @@ spec:
                   name: otlp-http
           {{- end }}
           {{- end }}
+{{- end }}
 ---
 
 apiVersion: networking.k8s.io/v1
@@ -217,6 +222,27 @@ spec:
 
 ---
 
+{{- define "incloud-ingress.keyAuthAnnotations" -}}
+konghq.com/plugins: {{ printf "%s-strip-authorization-prefix,%s-auth" .Release.Name .Release.Name }}
+konghq.com/protocols: {{ ternary "https" "http" (eq (tpl .Values.secure .) "true") | quote }}
+{{- with .Values.ingress.annotations }}
+{{- toYaml . | nindent 0 }}
+{{- end }}
+{{- end }}
+
+{{- define "incloud-ingress.classAndTLS" -}}
+ingressClassName: {{ include "incloud-ingress.ingressClass" . }}
+{{- if .Values.global.ingress.enableTLS }}
+tls:
+  - secretName: {{ include "incloud-ingress.certificate.name" . }}
+    hosts: {{ include "incloud-ingress.certificate.dnsNames" . | nindent 6 }}
+  {{- if .Values.global.ingress.customDomains }}
+  - secretName: {{ include "incloud-ingress.customCertificate.name" . }}
+    hosts: {{ include "incloud-ingress.customCertificate.dnsNames" . | nindent 6 }}
+  {{- end }}
+{{- end }}
+{{- end }}
+
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -228,17 +254,7 @@ metadata:
       {{- toYaml . | nindent 4 }}
     {{- end }}
 spec:
-  ingressClassName: {{ include "incloud-ingress.ingressClass" .}}
-  {{- if .Values.global.ingress.enableTLS }}
-  tls:
-    - secretName: {{ include "incloud-ingress.certificate.name" . }}
-      hosts: {{ include "incloud-ingress.certificate.dnsNames" .  | nindent 8 }}
-    {{- if not (empty .Values.global.ingress.customDomains) }}
-    - secretName: {{ include "incloud-ingress.customCertificate.name" . }}
-      hosts: {{ include "incloud-ingress.customCertificate.dnsNames" .  | nindent 8 }}
-    {{- end }}
-
-  {{- end }}
+  {{- include "incloud-ingress.classAndTLS" . | nindent 2 }}
   rules:
     - http:
         paths:
@@ -277,22 +293,9 @@ kind: Ingress
 metadata:
   name: {{ printf "%s-ingest-v2-json" (include "incloud-ingress.name" .) | trunc 63 | trimSuffix "-" }}
   annotations:
-    konghq.com/plugins: {{ printf "%s-strip-authorization-prefix" .Release.Name }},{{ printf "%s-auth" .Release.Name }}
-    konghq.com/protocols: {{ ternary "https" "http" ( eq (tpl .Values.secure . ) "true" ) | quote }}
-    {{- with .Values.ingress.annotations }}
-      {{- toYaml . | nindent 4 }}
-    {{- end }}
+    {{- include "incloud-ingress.keyAuthAnnotations" . | nindent 4 }}
 spec:
-  ingressClassName: {{ include "incloud-ingress.ingressClass" .}}
-  {{- if .Values.global.ingress.enableTLS }}
-  tls:
-    - secretName: {{ include "incloud-ingress.certificate.name" . }}
-      hosts: {{ include "incloud-ingress.certificate.dnsNames" .  | nindent 8 }}
-    {{- if not (empty .Values.global.ingress.customDomains) }}
-    - secretName: {{ include "incloud-ingress.customCertificate.name" . }}
-      hosts: {{ include "incloud-ingress.customCertificate.dnsNames" .  | nindent 8 }}
-    {{- end }}
-  {{- end }}
+  {{- include "incloud-ingress.classAndTLS" . | nindent 2 }}
   rules:
     - http:
         paths:

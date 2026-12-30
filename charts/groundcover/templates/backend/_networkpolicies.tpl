@@ -401,6 +401,11 @@ ingress:
     ports: [4318]
     from:
     - kong
+    {{- with index .Subcharts "incloud-ingress" }}
+    {{- if and (include "queue.enabled" $) (eq (toString .Values.queueIngestion.v3.internal) "true") }}
+    - kong-internal
+    {{- end }}
+    {{- end }}
     {{- include "networkPolicies.scrapers" 4318 | nindent 4 }}
   queue-bucket-streamer:
     from:

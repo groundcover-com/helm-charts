@@ -2,13 +2,17 @@
 {{- if and .Values.global.backend.enabled .Values.global.queue.enabled -}}true{{- end -}}
 {{- end -}}
 
-{{/* Labels and selectors keep the short name; only resource names carry the release. */}}
 {{- define "queue.name" -}}
 queue
 {{- end -}}
 
+{{/* Keep the single Q's resource names and immutable Deployment selector when splitting it. */}}
+{{- define "queue.deploymentSuffix" -}}
+{{- if and .queueName (ne .queueName "default") }}-{{ .queueName }}{{ end -}}
+{{- end -}}
+
 {{- define "queue.fullname" -}}
-{{- printf "%s-queue" .Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- printf "%s-queue%s" .Release.Name (include "queue.deploymentSuffix" .) -}}
 {{- end -}}
 
 {{- define "queue.configMapName" -}}
@@ -31,7 +35,7 @@ so the probes, Service and process cannot disagree.
 {{- include "groundcover.labels" . }}
 app: {{ include "queue.name" . }}
 app.kubernetes.io/name: {{ include "queue.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name | quote }}
+app.kubernetes.io/instance: {{ include "queue.instance" . | quote }}
 {{- with .Values.queue.additionalLabels }}
 {{ toYaml . }}
 {{- end }}
@@ -39,7 +43,11 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
 
 {{- define "queue.selectorLabels" -}}
 app: {{ include "queue.name" . }}
-app.kubernetes.io/instance: {{ .Release.Name | quote }}
+app.kubernetes.io/instance: {{ include "queue.instance" . | quote }}
+{{- end -}}
+
+{{- define "queue.instance" -}}
+{{- if include "queue.deploymentSuffix" . }}{{ include "queue.fullname" . }}{{ else }}{{ .Release.Name }}{{ end -}}
 {{- end -}}
 
 {{- define "queue.image" -}}
@@ -55,7 +63,7 @@ account (e.g. one whose cloud role already grants PutObject on the bucket).
 {{- define "queue.serviceAccountName" -}}
 {{- $sa := .Values.queue.serviceAccount -}}
 {{- if $sa.create -}}
-{{- default (include "queue.fullname" .) $sa.name -}}
+{{- default (printf "%s-queue" .Release.Name) $sa.name -}}
 {{- else -}}
 {{- default "default" $sa.name -}}
 {{- end -}}
@@ -110,10 +118,77 @@ Helm's `<no value>` sentinel; collapse it to an empty string so callers can guar
 {{- end }}
 {{- end }}
 {{- $server := dict "listen_address" (printf ":%s" (include "queue.httpPort" .)) "grpc_listen_address" (printf ":%s" (include "queue.grpcPort" .)) }}
+{{- with (.queueSpec).endpoints }}
+{{- $_ := set $server "endpoints" . }}
+{{- end }}
 {{- $generated := dict "server" $server "store" $store }}
 {{- $user := dict }}
 {{- with $q.config }}
 {{- $user = fromYaml (tpl (toYaml .) $) }}
 {{- end }}
 {{- toYaml (merge $generated $user) }}
+{{- end -}}
+
+{{- define "queue.grpcEnabled" -}}
+{{- $ids := .queueSpec.endpoints -}}
+{{- if or (not .queueName) (and (kindIs "slice" $ids) (or (has "otlp-logs" $ids) (has "otlp-traces" $ids))) }}true{{ end -}}
+{{- end -}}
+
+{{- define "queue.render" -}}
+{{- $root := .root -}}
+{{- if include "queue.enabled" $root -}}
+{{- $deployments := $root.Values.queue.deployments -}}
+{{- if not (kindIs "map" $deployments) }}
+  {{- fail "queue.deployments must be a map" }}
+{{- end }}
+{{- range $name, $spec := $deployments | default (dict "" dict) }}
+---
+{{ include $.template (merge (dict "queueName" $name "queueSpec" $spec) $root) }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
+{{- define "queue.endpointOwners" -}}
+{{- $owners := dict -}}
+{{- $deployments := .Values.queue.deployments -}}
+{{- $server := (include "queue.config" . | fromYaml).server -}}
+{{- if $deployments }}
+  {{- if hasKey $server "endpoints" }}
+    {{- fail "set endpoints on each queue.deployments entry instead of queue.config.server.endpoints" }}
+  {{- end }}
+{{- else }}
+  {{- $endpoints := dig "endpoints" (list "otlp-logs" "otlp-traces" "json-logs" "rum") $server }}
+  {{- $deployments = dict "" (dict "endpoints" $endpoints) }}
+{{- end }}
+{{- $valid := list "otlp-logs" "otlp-traces" "json-logs" "rum" "gc-logs" "gc-traces" "gc-entities" "gc-measurements" "gc-events" "gc-profiling" "gc-rum-events" "gc-session-replay" -}}
+{{- range $name, $spec := $deployments }}
+  {{- $service := include "queue.fullname" (dict "Release" $.Release "queueName" $name) }}
+  {{- $validName := regexMatch "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$" $name }}
+  {{- if and $.Values.queue.deployments (or (not $validName) (gt (len $service) 63) (has $name (list "vectorcompat" "bucket-streamer"))) }}
+    {{- fail (printf "invalid or reserved queue deployment name %q" $name) }}
+  {{- end }}
+  {{- if or (not (kindIs "map" $spec)) (not (kindIs "slice" $spec.endpoints)) (not $spec.endpoints) }}
+    {{- fail (printf "%s endpoints must be a non-empty list" $service) }}
+  {{- end }}
+  {{- if and (hasKey $spec "replicas") (not (regexMatch "^[1-9][0-9]*$" (toString $spec.replicas))) }}
+    {{- fail (printf "%s replicas must be a positive integer" $service) }}
+  {{- end }}
+  {{- range $id := $spec.endpoints }}
+    {{- if not (has $id $valid) }}
+      {{- fail (printf "%s has unknown endpoint %v" $service $id) }}
+    {{- end }}
+    {{- if and $.Values.queue.deployments (not (hasPrefix "gc-" $id)) }}
+      {{- $signal := trimPrefix "otlp-" (trimPrefix "json-" $id) }}
+      {{- $drain := get $.Values.queueBucketStreamer.signals $signal }}
+      {{- if or (not $drain) (has (lower (toString (dig "enabled" true $drain))) (list "" "false" "0")) }}
+        {{- fail (printf "%s requires queueBucketStreamer.signals.%s to drain its objects" $id $signal) }}
+      {{- end }}
+    {{- end }}
+    {{- if hasKey $owners $id }}
+      {{- fail (printf "%s is assigned to both %s and %s" $id (get $owners $id) $service) }}
+    {{- end }}
+    {{- $_ := set $owners $id $service }}
+  {{- end }}
+{{- end }}
+{{- toJson $owners -}}
 {{- end -}}
