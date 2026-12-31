@@ -123,6 +123,12 @@ spec:
               containerPort: {{ include "queue.grpcPort" . }}
               protocol: TCP
             {{- end }}
+          {{- if semverCompare ">=1.30.0-0" .Capabilities.KubeVersion.GitVersion }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 10
+          {{- end }}
           {{- with $q.livenessProbe }}
           livenessProbe:
             {{- toYaml . | nindent 12 }}
