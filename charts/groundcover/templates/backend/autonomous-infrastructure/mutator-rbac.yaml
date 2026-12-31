@@ -117,6 +117,7 @@ rules:
   - get
   - list
   - watch
+# The owner walk no longer reads Deployments; the autoscaler webhook (#31845) builds on this rule and the watch.
 - apiGroups:
   - apps
   resources:

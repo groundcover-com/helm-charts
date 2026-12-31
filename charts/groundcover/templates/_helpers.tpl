@@ -547,6 +547,13 @@ e2eDesiredStateFile: {{ .Values.fleetClientConfig.e2eDesiredStateFile | default 
   - list
   - watch
   - update
+- apiGroups:
+  - argoproj.io
+  resources:
+  - rollouts
+  verbs:
+  - get
+  - patch
 {{- end }}
 
 {{- define "groundcover.autonomousInfrastructure.enabled" -}}
