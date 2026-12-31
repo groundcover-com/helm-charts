@@ -126,6 +126,9 @@ Helm's `<no value>` sentinel; collapse it to an empty string so callers can guar
 {{- with $q.config }}
 {{- $user = fromYaml (tpl (toYaml .) $) }}
 {{- end }}
+{{- with ((.queueSpec).config).chunk }}
+{{- $_ := mustMergeOverwrite $user (dict "chunk" .) }}
+{{- end }}
 {{- toYaml (merge $generated $user) }}
 {{- end -}}
 
