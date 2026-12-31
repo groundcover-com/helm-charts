@@ -29,4 +29,38 @@ webhooks:
   sideEffects: NoneOnDryRun
   timeoutSeconds: 5
   reinvocationPolicy: IfNeeded
+- name: autoscalers.autoinfra.groundcover.com
+  admissionReviewVersions:
+  - v1
+  clientConfig:
+    service:
+      name: {{ include "groundcover.autonomousInfrastructure.mutatorName" . }}
+      namespace: {{ .Release.Namespace }}
+      path: /mutate-autoscalers
+      port: {{ include "groundcover.autonomousInfrastructure.mutatorServicePort" . }}
+  rules:
+  - operations:
+    - CREATE
+    - UPDATE
+    apiGroups:
+    - autoscaling
+    apiVersions:
+    - v2
+    resources:
+    - horizontalpodautoscalers
+    scope: Namespaced
+  - operations:
+    - CREATE
+    - UPDATE
+    apiGroups:
+    - keda.sh
+    apiVersions:
+    - v1alpha1
+    resources:
+    - scaledobjects
+    scope: Namespaced
+  matchPolicy: Equivalent
+  failurePolicy: Ignore
+  sideEffects: None
+  timeoutSeconds: 5
 {{- end }}

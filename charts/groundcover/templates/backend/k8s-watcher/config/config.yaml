@@ -52,6 +52,7 @@ data:
       enabled: {{ include "groundcover.autonomousInfrastructure.enabled" . | eq "true" }}
       mutatorDeployment: {{ include "groundcover.autonomousInfrastructure.mutatorName" . }}
       driftInterval: 0s
+      autoscalerInterval: 0s
       backoff:
         base: 0s
         cap: 0s

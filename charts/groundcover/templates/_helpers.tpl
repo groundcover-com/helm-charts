@@ -529,6 +529,24 @@ e2eDesiredStateFile: {{ .Values.fleetClientConfig.e2eDesiredStateFile | default 
   - deployments
   verbs:
   - patch
+- apiGroups:
+  - autoscaling
+  resources:
+  - horizontalpodautoscalers
+  verbs:
+  - get
+  - list
+  - watch
+  - update
+- apiGroups:
+  - keda.sh
+  resources:
+  - scaledobjects
+  verbs:
+  - get
+  - list
+  - watch
+  - update
 {{- end }}
 
 {{- define "groundcover.autonomousInfrastructure.enabled" -}}
