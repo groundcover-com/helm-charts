@@ -2903,7 +2903,7 @@ fleetManager:
   manageHttpPort: 8080
   healthProbePort: 8081
   serviceAuth:
-    mode: log
+    mode: enforce
   quotas:
     httpPort: 8082
     checkInterval: 30s
@@ -3836,7 +3836,7 @@ commHub:
     value: ""
     secretKey: ""
   serviceAuth:
-    mode: log
+    mode: enforce
   additionalLabels:
   podLabels:
   additionalAnnotations:
